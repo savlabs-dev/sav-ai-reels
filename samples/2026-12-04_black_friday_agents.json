@@ -1,0 +1,15 @@
+{
+  "hook": {"text": "AI robots went Black Friday shopping. They barely bought anything.", "on_screen": "AI went shopping", "broll": "online shopping"},
+  "details": [
+    {"text": "This Black Friday, AI shopping agents placed orders at fifty five percent of online stores.", "on_screen": "55% of stores", "broll": "black friday sale"},
+    {"text": "But they made well under one percent of all purchases.", "on_screen": "Under 1% of sales", "broll": "shopping cart laptop"},
+    {"text": "Why? People don't trust bots with their money yet. Seventy six percent say they don't want an AI buying for them.", "on_screen": "76% say no", "broll": "credit card payment"}
+  ],
+  "comment_prompt": {"text": "Would you let AI shop for you? Comment YES or NO.", "on_screen": "YES or NO?", "broll": "phone typing"},
+  "cta": {"text": "Like and follow for your daily AI update.", "on_screen": "Like + Follow", "broll": "technology abstract"},
+  "title": "AI went Black Friday shopping… and flopped 🛒 #AI #Shorts",
+  "description": "AI shopping agents showed up at half of online stores this Black Friday, but made under 1% of purchases.\nData: Accertify, Salesforce.",
+  "hashtags": ["#AI", "#AINews", "#BlackFriday", "#TechNews", "#Shorts"],
+  "sources": ["Accertify", "Salesforce", "AIM Media House"],
+  "links": ["https://aimmediahouse.com/retail/ai-agents-showed-up-at-half-of-black-friday-stores-they-made-under-1-of-purchases"]
+}

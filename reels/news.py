@@ -1,0 +1,111 @@
+"""Step 1: find today's top AI story from free RSS feeds.
+
+A story scores higher when many different outlets cover it in the last 24 hours.
+"""
+import calendar
+import re
+import time
+
+import feedparser
+
+FEEDS = {
+    "Google News": "https://news.google.com/rss/search?q=artificial+intelligence+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    "TechCrunch": "https://techcrunch.com/category/artificial-intelligence/feed/",
+    "The Verge": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml",
+    "VentureBeat": "https://venturebeat.com/category/ai/feed/",
+    "Ars Technica": "https://feeds.arstechnica.com/arstechnica/technology-lab",
+    "Hacker News": "https://hnrss.org/frontpage?points=150",
+    "MIT Tech Review": "https://www.technologyreview.com/topic/artificial-intelligence/feed",
+}
+
+AI_WORDS = re.compile(
+    r"\b(ai|a\.i\.|artificial intelligence|openai|chatgpt|gpt|gemini|claude|anthropic|"
+    r"llm|nvidia|copilot|deepmind|mistral|meta ai|llama|grok|xai|robot|chip|agent)s?\b",
+    re.I,
+)
+STOP = set(
+    "the a an and or of to in on for with at by from is are was were be this that it its as "
+    "after over into new says say said how why what will can could about more than up out "
+    "you your we our their they he she his her has have had not but just now ai".split()
+)
+MAX_AGE_HOURS = 30
+
+
+def _words(text):
+    words = re.findall(r"[a-z0-9]+", text.lower().replace(",", ""))
+    return {w[:-1] if w.endswith("s") and len(w) > 4 else w for w in words if w not in STOP and len(w) > 1}
+
+
+def _age_hours(entry):
+    t = entry.get("published_parsed") or entry.get("updated_parsed")
+    if not t:
+        return 12.0
+    return (time.time() - calendar.timegm(t)) / 3600
+
+
+def fetch_items():
+    items = []
+    for outlet, url in FEEDS.items():
+        try:
+            feed = feedparser.parse(url, agent="Mozilla/5.0 (news-reels bot)")
+        except Exception as e:  # one bad feed must not stop the run
+            print(f"[news] {outlet} failed: {e}")
+            continue
+        for e in feed.entries[:40]:
+            title = re.sub(r"\s+-\s+[^-]+$", "", e.get("title", "")) if outlet == "Google News" else e.get("title", "")
+            summary = re.sub(r"<[^>]+>", " ", e.get("summary", ""))[:600]
+            if not AI_WORDS.search(title + " " + summary):
+                continue
+            if _age_hours(e) > MAX_AGE_HOURS:
+                continue
+            src = e.get("source", {}).get("title") if outlet == "Google News" else outlet
+            items.append({
+                "title": title.strip(),
+                "summary": summary.strip(),
+                "link": e.get("link", ""),
+                "outlet": src or outlet,
+                "words": _words(title),
+            })
+    print(f"[news] {len(items)} AI items from {len(FEEDS)} feeds")
+    return items
+
+
+def cluster(items, min_overlap=0.3):
+    """Group headlines about the same event (simple word overlap)."""
+    clusters = []
+    for it in items:
+        for c in clusters:
+            inter = len(it["words"] & c["words"])
+            if inter >= 2 and inter / max(1, min(len(it["words"]), len(c["words"]))) >= min_overlap:
+                c["items"].append(it)
+                c["words"] |= it["words"]
+                break
+        else:
+            clusters.append({"words": set(it["words"]), "items": [it]})
+    for c in clusters:
+        c["outlets"] = sorted({i["outlet"] for i in c["items"]})
+        c["score"] = len(c["outlets"]) * 2 + len(c["items"])
+    return sorted(clusters, key=lambda c: c["score"], reverse=True)
+
+
+def top_stories(n=3, skip_titles=()):
+    clusters = cluster(fetch_items())
+    out = []
+    for c in clusters:
+        lead = c["items"][0]
+        if any(_words(lead["title"]) & _words(s) and len(_words(lead["title"]) & _words(s)) >= 4 for s in skip_titles):
+            continue  # covered recently
+        out.append({
+            "headline": lead["title"],
+            "articles": [{k: i[k] for k in ("title", "summary", "link", "outlet")} for i in c["items"][:6]],
+            "outlets": c["outlets"],
+            "score": c["score"],
+        })
+        if len(out) >= n:
+            break
+    return out
+
+
+if __name__ == "__main__":
+    for s in top_stories():
+        print(s["score"], s["outlets"], s["headline"])
