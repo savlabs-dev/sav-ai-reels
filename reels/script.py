@@ -28,16 +28,17 @@ Rules:
 - cta: "Like and follow for your daily AI update." (you may vary it slightly, max 10 words)
 - Spell numbers the way they should be spoken ("sixty thousand", "fifty five percent").
 - For each part also give on_screen: 1-4 punchy words (may use digits and symbols, e.g. "55% of stores"; no emoji).
+- highlight: for each part, 1-2 important words copied exactly from its text (shown in red italic).
 - broll: for each part, 2-3 word stock-video search term (generic visuals, no brands/people's names).
 - title: YouTube Shorts title, max 70 chars, ends with #AI #Shorts
 - description: 2 lines + the source outlet names.
 - hashtags: 5 relevant hashtags.
 
 Return ONLY JSON:
-{{"hook": {{"text": "", "on_screen": "", "broll": ""}},
-  "details": [{{"text": "", "on_screen": "", "broll": ""}}, ...3],
-  "comment_prompt": {{"text": "", "on_screen": "", "broll": ""}},
-  "cta": {{"text": "", "on_screen": "", "broll": ""}},
+{{"hook": {{"text": "", "on_screen": "", "highlight": [], "broll": ""}},
+  "details": [{{"text": "", "on_screen": "", "highlight": [], "broll": ""}}, ...3],
+  "comment_prompt": {{"text": "", "on_screen": "", "highlight": [], "broll": ""}},
+  "cta": {{"text": "", "on_screen": "", "highlight": [], "broll": ""}},
   "title": "", "description": "", "hashtags": []}}"""
 
 

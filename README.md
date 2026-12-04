@@ -31,7 +31,7 @@ Add these in GitHub: **Settings → Secrets and variables → Actions → New re
 | `TELEGRAM_CHAT_ID` | Send any message to your new bot, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` and copy `"chat":{"id": ...}` |
 
 Optional: put a background track at `assets/music.mp3` (YouTube Audio Library, "no attribution required").
-Optional: set a repository **variable** `SERIES_NAME` to rename the series.
+Optional: set a repository **variable** `SERIES_NAME` to rename the series, and `STYLE` to `paper` (default: paper texture, red serif accents, robot mascot "Bit") or `neon` (stock video + glowing captions).
 
 ## Run it now (without waiting for 6 AM)
 

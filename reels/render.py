@@ -8,7 +8,7 @@ Layers (bottom to top):
 import os
 import subprocess
 
-from . import overlay, sfx
+from . import overlay, paper, sfx
 
 W, H, FPS = 1080, 1920, 30
 TAIL = 1.2  # seconds after the last word (lets the CTA animation finish)
@@ -61,6 +61,35 @@ def render(segments, voice_wav, out_mp4, workdir, sources=(), music=None, has_st
     ov = overlay.Overlay(segments, total, list(sources), has_stock=has_stock)
     try:
         overlay.stream(ov, total, proc.stdin)
+    finally:
+        proc.stdin.close()
+        if proc.wait() != 0:
+            raise RuntimeError("ffmpeg failed while rendering the final video")
+    return total
+
+
+def render_paper(segments, voice_wav, out_mp4, workdir, sources=(), music=None, photos=None):
+    """Paper editorial style: every frame is drawn in Python, no background video."""
+    total = segments[-1]["end"] + TAIL
+    fx = sfx.track(segments, total, os.path.join(workdir, "sfx.wav"))
+    inputs = ["-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+              "-i", voice_wav, "-i", fx]
+    audio = "[1:a]apad[v];[2:a]volume=0.55[x];"
+    if music and os.path.exists(music):
+        inputs += ["-stream_loop", "-1", "-i", music]
+        audio += (f"[3:a]volume=0.07,afade=t=out:st={total - 1.2:.2f}:d=1.2[m];"
+                  "[v][x][m]amix=inputs=3:duration=first:normalize=0,alimiter=limit=0.95[a]")
+    else:
+        audio += "[v][x]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[a]"
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", *inputs,
+           "-filter_complex", f"[0:v]format=yuv420p[vid];{audio}",
+           "-map", "[vid]", "-map", "[a]", "-t", f"{total:.3f}",
+           "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-tune", "animation", "-pix_fmt", "yuv420p",
+           "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", out_mp4]
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    pp = paper.Paper(segments, total, list(sources), voice_wav=voice_wav, photos=photos)
+    try:
+        overlay.stream(pp, total, proc.stdin)
     finally:
         proc.stdin.close()
         if proc.wait() != 0:

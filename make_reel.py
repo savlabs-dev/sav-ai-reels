@@ -63,10 +63,15 @@ def main():
     wav = os.path.join(work, "voice.wav")
     dur = voice.synthesize(segs, wav)
     print(f"[voice] {dur:.1f}s")
-    visuals.backgrounds(segs, work)
     mp4 = os.path.join(out_dir, f"reel_{day}.mp4")
     music = os.path.join(ROOT, "assets", "music.mp3")
-    total = render.render(segs, wav, mp4, work, sources=s["sources"], music=music)
+    style = os.environ.get("STYLE", "paper")
+    if style == "paper":
+        pics = visuals.photos(segs, work)
+        total = render.render_paper(segs, wav, mp4, work, sources=s["sources"], music=music, photos=pics)
+    else:  # "neon": stock video backgrounds + glowing overlay
+        visuals.backgrounds(segs, work)
+        total = render.render(segs, wav, mp4, work, sources=s["sources"], music=music)
     print(f"[render] {mp4} ({total:.1f}s)")
 
     notify.send_telegram(mp4, s)

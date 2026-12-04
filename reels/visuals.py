@@ -84,6 +84,43 @@ def gradient_clip(out_path, dur, idx=0, fps=30):
     return out_path
 
 
+def pexels_photo(query, out_path, api_key=None, used=None):
+    api_key = api_key or os.environ.get("PEXELS_API_KEY")
+    if not api_key:
+        return None
+    used = used if used is not None else set()
+    try:
+        r = requests.get("https://api.pexels.com/v1/search",
+                         params={"query": query, "orientation": "landscape", "per_page": 10},
+                         headers={"Authorization": api_key}, timeout=30)
+        r.raise_for_status()
+        photos = [p for p in r.json().get("photos", []) if p["id"] not in used]
+        if not photos:
+            return None
+        p = random.choice(photos[:5])
+        d = requests.get(p["src"]["large"], timeout=60)
+        d.raise_for_status()
+        with open(out_path, "wb") as fh:
+            fh.write(d.content)
+        used.add(p["id"])
+        return out_path
+    except Exception as e:
+        print(f"[visuals] pexels photo failed for {query!r}: {e}")
+        return None
+
+
+def photos(segments, workdir):
+    """One photo per part for the paper style (comment + call to action parts don't need one)."""
+    used, out = set(), {}
+    for i, seg in enumerate(segments):
+        if seg["kind"] in ("comment", "cta"):
+            continue
+        p = pexels_photo(seg.get("broll") or "technology", os.path.join(workdir, f"photo_{i}.jpg"), used=used)
+        if p:
+            out[i] = p
+    return out
+
+
 def backgrounds(segments, workdir):
     used = set()
     for i, seg in enumerate(segments):
