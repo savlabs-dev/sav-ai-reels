@@ -48,16 +48,39 @@ def pexels_clip(query, out_path, min_dur, api_key=None, used=None):
     return None
 
 
-PALETTES = [("0x0f172a", "0x1e3a8a"), ("0x111827", "0x4c1d95"), ("0x0b1120", "0x0e7490"), ("0x1a1a2e", "0x7c2d12")]
+PALETTES = [
+    [(20, 24, 82), (124, 58, 237), (14, 165, 233)],
+    [(10, 10, 35), (236, 72, 153), (99, 102, 241)],
+    [(5, 20, 40), (16, 185, 129), (59, 130, 246)],
+    [(25, 10, 30), (249, 115, 22), (168, 85, 247)],
+]
 
 
-def gradient_clip(out_path, dur, idx=0):
-    c0, c1 = PALETTES[idx % len(PALETTES)]
-    subprocess.run([
-        "ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi",
-        "-i", f"gradients=s={W}x{H}:c0={c0}:c1={c1}:x0=0:y0=0:x1={W}:y1={H}:speed=0.015:r=30",
-        "-t", f"{dur:.2f}", "-pix_fmt", "yuv420p", out_path,
-    ], check=True)
+def gradient_clip(out_path, dur, idx=0, fps=30):
+    """Animated 'aurora' background: soft colour blobs drifting over a dark base + a faint tech grid."""
+    import numpy as np
+
+    w, h = 270, 480
+    base, c1, c2 = (np.array(c, dtype=np.float32) for c in PALETTES[idx % len(PALETTES)])
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    grid = (((xx % 30) < 0.6) | ((yy % 30) < 0.6)).astype(np.float32)[..., None] * 10
+    proc = subprocess.Popen([
+        "ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(fps),
+        "-i", "-", "-vf", f"scale={W}:{H}:flags=bicubic,gblur=sigma=2,noise=alls=6:allf=t",
+        "-pix_fmt", "yuv420p", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", out_path,
+    ], stdin=subprocess.PIPE)
+    for i in range(int(dur * fps) + 1):
+        t = i / fps + idx * 3
+        img = np.broadcast_to(base * 0.6, (h, w, 3)).copy()
+        for c, (ax, ay, sx, sy, r) in ((c1, (0.3, 0.35, 0.21, 0.17, 150)), (c2, (0.7, 0.65, 0.16, 0.23, 170)), (c1 * 0.8 + c2 * 0.2, (0.5, 0.15, 0.27, 0.13, 120))):
+            cx = w * (ax + 0.22 * np.sin(t * sx * 2.2))
+            cy = h * (ay + 0.18 * np.cos(t * sy * 2.2))
+            m = np.exp(-(((xx - cx) ** 2 + (yy - cy) ** 2) / (2 * r * r)))[..., None]
+            img = img * (1 - m * 0.85) + c * m * 0.85
+        img = np.clip(img + grid, 0, 255).astype(np.uint8)
+        proc.stdin.write(img.tobytes())
+    proc.stdin.close()
+    proc.wait()
     return out_path
 
 
