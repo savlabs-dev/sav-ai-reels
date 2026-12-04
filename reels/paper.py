@@ -20,6 +20,29 @@ INK = (20, 20, 22)
 GREY = (176, 171, 165)
 RED = (230, 57, 38)
 WHITE = (255, 255, 255)
+OUTLINE = (20, 20, 22)          # mascot + pill outlines, same in both themes
+MUTED = (120, 116, 110)
+CARD, CARD_LINE, DOT = (255, 255, 255), (225, 220, 214), (222, 217, 210)
+BADGE_BG, BADGE_FG = INK, WHITE
+COMMENT_BG = (24, 24, 28)
+BTN = INK
+HALFTONE = INK
+THEME = "light"
+
+
+def set_theme(name):
+    """'light' = warm paper, 'dark' = charcoal paper with neon-red accents."""
+    global PAPER, INK, GREY, RED, MUTED, CARD, CARD_LINE, DOT, BADGE_BG, BADGE_FG, COMMENT_BG, BTN, HALFTONE, THEME
+    THEME = name
+    if name == "dark":
+        PAPER, INK, GREY, RED = (17, 17, 20), (244, 241, 236), (92, 92, 102), (255, 72, 48)
+        MUTED = (130, 130, 142)
+        CARD, CARD_LINE, DOT = (30, 30, 36), (58, 58, 68), (52, 52, 62)
+        BADGE_BG, BADGE_FG = RED, WHITE
+        COMMENT_BG = (32, 32, 38)
+        BTN = RED
+        HALFTONE = RED
+    F.cache_clear()
 FONTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "fonts")
 SERIES = os.environ.get("SERIES_NAME", "Daily AI Drop")
 KICKERS = {"hook": ["the hook"], "detail": ["what happened", "why it matters", "what's next"],
@@ -98,11 +121,18 @@ def paper_backgrounds(n=3):
     base = np.empty((H, W, 3), np.float32)
     base[:] = PAPER
     yy, xx = np.mgrid[0:H, 0:W]
-    vign = 1 - 0.06 * (((xx - W / 2) / (W / 2)) ** 2 + ((yy - H / 2) / (H / 2)) ** 2)
+    r2 = ((xx - W / 2) / (W / 2)) ** 2 + ((yy - H * 0.45) / (H / 2)) ** 2
+    if THEME == "dark":
+        light = 1 + 0.9 * np.exp(-r2 * 1.6)          # soft spotlight in the middle
+        grid = (((xx % 36) < 3) & ((yy % 36) < 3)) * 9  # faint dot grid
+        glow = np.zeros((H, W, 3), np.float32)
+        glow[..., 0] = 26 * np.exp(-(((xx - W) / 500.0) ** 2 + ((yy - H) / 700.0) ** 2))  # red glow behind mascot
+    else:
+        light, grid, glow = 1 - 0.06 * r2, 0, 0
     out = []
     for _ in range(n):
-        g = rng.normal(0, 5.5, (H // 2, W // 2)).repeat(2, 0).repeat(2, 1)
-        img = np.clip(base * vign[..., None] + g[..., None], 0, 255).astype(np.uint8)
+        g = rng.normal(0, 5.5 if THEME != "dark" else 4.0, (H // 2, W // 2)).repeat(2, 0).repeat(2, 1)
+        img = np.clip(base * light[..., None] + glow + (g + grid)[..., None], 0, 255).astype(np.uint8)
         out.append(Image.fromarray(img).convert("RGBA"))
     return out
 
@@ -134,10 +164,10 @@ def text_card(text, w=780, h=520):
     """Fallback when there is no photo: a big typographic sticker."""
     card = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(card)
-    d.rounded_rectangle((0, 0, w - 1, h - 1), 30, fill=WHITE, outline=(225, 220, 214), width=3)
+    d.rounded_rectangle((0, 0, w - 1, h - 1), 30, fill=CARD, outline=CARD_LINE, width=3)
     for i in range(0, w, 34):  # dotted grid
         for j in range(0, h, 34):
-            d.ellipse((i + 16, j + 16, i + 19, j + 19), fill=(222, 217, 210))
+            d.ellipse((i + 16, j + 16, i + 19, j + 19), fill=DOT)
     words = text.upper().split()
     size = 150
     while size > 60:
@@ -165,12 +195,12 @@ def badge(num, idx, total):
     s = 118
     img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle((0, 0, s - 1, s - 1), 22, fill=INK)
-    d.text((s / 2, s / 2 - 10), str(num), font=F("head", 74), fill=WHITE, anchor="mm")
+    d.rounded_rectangle((0, 0, s - 1, s - 1), 22, fill=BADGE_BG)
+    d.text((s / 2, s / 2 - 10), str(num), font=F("head", 74), fill=BADGE_FG, anchor="mm")
     n = min(total, 6)
     for i in range(n):
         x = s / 2 + (i - (n - 1) / 2) * 13
-        d.ellipse((x - 4, s - 22, x + 4, s - 14), fill=RED if i == idx else (110, 110, 115))
+        d.ellipse((x - 4, s - 22, x + 4, s - 14), fill=(WHITE if THEME == 'dark' else RED) if i == idx else (110, 110, 115))
     return img
 
 
@@ -218,20 +248,20 @@ class Mascot:
                 if (i - 470) ** 2 / 380 ** 2 + (j - 640) ** 2 / 420 ** 2 < 1:
                     d.ellipse((i + 30, j + 20, i + 37, j + 27), fill=(60, 55, 50, 120))
         # shoulders / hoodie
-        d.rounded_rectangle((90, 700, 810, 1300), 190, fill=(52, 54, 62), outline=INK, width=ol)
+        d.rounded_rectangle((90, 700, 810, 1300), 190, fill=(52, 54, 62), outline=OUTLINE, width=ol)
         d.line([(450, 730), (450, 1000)], fill=(30, 30, 36), width=8)
-        d.ellipse((380, 760, 410, 790), fill=RED, outline=INK, width=4)
+        d.ellipse((380, 760, 410, 790), fill=RED, outline=OUTLINE, width=4)
         # neck
-        d.rectangle((380, 620, 520, 720), fill=(150, 152, 160), outline=INK, width=ol)
+        d.rectangle((380, 620, 520, 720), fill=(150, 152, 160), outline=OUTLINE, width=ol)
         # antenna
-        d.line([(450, 220), (450, 95)], fill=INK, width=14)
-        d.ellipse((412, 40, 488, 116), fill=RED, outline=INK, width=ol)
+        d.line([(450, 220), (450, 95)], fill=OUTLINE, width=14)
+        d.ellipse((412, 40, 488, 116), fill=RED, outline=OUTLINE, width=ol)
         # ears
-        d.rounded_rectangle((120, 360, 200, 500), 26, fill=(200, 202, 208), outline=INK, width=ol)
-        d.rounded_rectangle((700, 360, 780, 500), 26, fill=(200, 202, 208), outline=INK, width=ol)
+        d.rounded_rectangle((120, 360, 200, 500), 26, fill=(200, 202, 208), outline=OUTLINE, width=ol)
+        d.rounded_rectangle((700, 360, 780, 500), 26, fill=(200, 202, 208), outline=OUTLINE, width=ol)
         # head + screen
-        d.rounded_rectangle((170, 200, 730, 660), 120, fill=(250, 248, 243), outline=INK, width=ol)
-        d.rounded_rectangle((228, 258, 672, 602), 86, fill=(30, 32, 40), outline=INK, width=8)
+        d.rounded_rectangle((170, 200, 730, 660), 120, fill=(250, 248, 243), outline=OUTLINE, width=ol)
+        d.rounded_rectangle((228, 258, 672, 602), 86, fill=(30, 32, 40), outline=OUTLINE, width=8)
         d.ellipse((640, 600, 668, 628), fill=RED)
         return img
 
@@ -252,6 +282,11 @@ class Mascot:
             else:
                 h = 10 + mouth * 13
                 d.rounded_rectangle((395, 500 - h / 2, 505, 500 + h / 2), 16, fill=eye)
+            if THEME == "dark":  # light sticker outline so Bit pops on the dark background
+                rim = Image.new("RGBA", img.size, (70, 72, 84, 255))
+                rim.putalpha(img.getchannel("A").point(lambda v: 255 if v > 200 else 0).filter(ImageFilter.MaxFilter(15)))
+                rim.alpha_composite(img)
+                img = rim
             self.faces[key] = img.resize((int(img.width * self.s), int(img.height * self.s)), Image.LANCZOS)
         return self.faces[key]
 
@@ -279,6 +314,7 @@ def _hero_index(words):
 class Paper:
     def __init__(self, segments, total, sources, voice_wav=None, photos=None):
         self.segs, self.total = segments, total
+        set_theme(os.environ.get("THEME", "light"))
         self.bgs = paper_backgrounds()
         self.mascot = Mascot(0.52)
         self.levels = voice_levels(voice_wav) if voice_wav else np.zeros(1)
@@ -354,7 +390,7 @@ class Paper:
         f = F("head", size)
         y = 590
         ImageDraw.Draw(fr).text((72, y - size - 26), "// key " + ("number" if re.search(r"\d", text) else "point"),
-                                font=F("mono", 26), fill=(120, 116, 110), anchor="ls")
+                                font=F("mono", 26), fill=MUTED, anchor="ls")
         x = 70
         for i, w in enumerate(words):
             key = ("hw", w, i == hero, size)
@@ -408,7 +444,7 @@ class Paper:
         if card is None:
             card = Image.new("RGBA", (820, 520), (0, 0, 0, 0))
             d = ImageDraw.Draw(card)
-            d.rounded_rectangle((0, 0, 819, 519), 36, fill=(24, 24, 28))
+            d.rounded_rectangle((0, 0, 819, 519), 36, fill=COMMENT_BG, outline=CARD_LINE if THEME == 'dark' else None, width=3)
             d.text((410, 50), "Comments", font=F("sansb", 34), fill=WHITE, anchor="mm")
             for j in range(3):
                 y = 120 + j * 100
@@ -426,11 +462,11 @@ class Paper:
         pill = Image.new("RGBA", (700, 130), (0, 0, 0, 0))
         d = ImageDraw.Draw(pill)
         sent = lt > 1.4
-        d.rounded_rectangle((0, 0, 699, 129), 65, fill=RED if sent else WHITE, outline=INK, width=6)
+        d.rounded_rectangle((0, 0, 699, 129), 65, fill=RED if sent else WHITE, outline=OUTLINE, width=6)
         d.ellipse((24, 24, 106, 106), fill=WHITE if sent else RED)
         d.text((65, 66), "”", font=F("serif", 80), fill=RED if sent else WHITE, anchor="mm")
         caret = "" if sent or int(lt * 3) % 2 else "|"
-        d.text((134, 66), typed + caret, font=F("head", 70), fill=WHITE if sent else INK, anchor="lm")
+        d.text((134, 66), typed + caret, font=F("head", 70), fill=WHITE if sent else OUTLINE, anchor="lm")
         d.ellipse((594, 24, 676, 106), fill=WHITE if sent else (40, 110, 240))
         d.text((635, 64), "✓" if sent else "↑", font=F("black", 50), fill=RED if sent else WHITE, anchor="mm")
         kk = (lt - 0.25) / 0.35
@@ -452,7 +488,7 @@ class Paper:
         btn = Image.new("RGBA", (560, 140), (0, 0, 0, 0))
         d = ImageDraw.Draw(btn)
         pressed = 0.9 < lt < 1.1
-        d.rounded_rectangle((0, 0, 559, 139), 70, fill=INK)
+        d.rounded_rectangle((0, 0, 559, 139), 70, fill=BTN)
         d.text((280, 70), "+ FOLLOW", font=F("head", 70), fill=WHITE, anchor="mm")
         kk = (lt - 0.45) / 0.35
         paste_c(fr, shadowed(btn, blur=10), cx, 1000, s=(0.94 if pressed else 1) * (0.6 + 0.4 * ease_out_back(kk)), a=clamp01(kk * 3))
@@ -475,7 +511,7 @@ class Paper:
             for gy in range(0, H + step, step):
                 r = step * 0.62 * clamp01(p * 1.8 - 0.8 * (gx + gy) / (W + H))
                 if r > 1:
-                    d.ellipse((gx - r, gy - r, gx + r, gy + r), fill=INK)
+                    d.ellipse((gx - r, gy - r, gx + r, gy + r), fill=HALFTONE)
 
     def frame(self, t):
         fi = int(t * FPS)
@@ -485,7 +521,7 @@ class Paper:
         nxt = self.segs[idx + 1]["start"] if idx + 1 < len(self.segs) else self.total
         lt = t - seg["start"]
         d = ImageDraw.Draw(fr)
-        d.text((70, 120), seg["kicker"], font=F("mono", 28), fill=(120, 116, 110), anchor="ls")
+        d.text((70, 120), seg["kicker"], font=F("mono", 28), fill=MUTED, anchor="ls")
         # top-right series tag
         d.text((W - 70, 120), SERIES.upper(), font=F("mono", 28), fill=RED, anchor="rs")
         self._narration(fr, seg, t)
@@ -505,7 +541,7 @@ class Paper:
         tilt = math.sin(t * 1.7) * 2.5
         paste_c(fr, m, W - 230, H - m.height / 2 + 70 + bob, rot=tilt)
         if self.sources:
-            d.text((70, H - 70), "source: " + ", ".join(self.sources[:2]).lower(), font=F("mono", 24), fill=(130, 126, 120), anchor="ls")
+            d.text((70, H - 70), "source: " + ", ".join(self.sources[:2]).lower(), font=F("mono", 24), fill=MUTED, anchor="ls")
         # progress bar
         d.rectangle((0, 0, int(W * t / self.total), 8), fill=RED)
         self._halftone(fr, t)

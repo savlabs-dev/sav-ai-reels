@@ -46,6 +46,7 @@ jobs:
           FONT: Inter Display
           SERIES_NAME: ${{ vars.SERIES_NAME || 'Daily AI Drop' }}
           STYLE: ${{ vars.STYLE || 'paper' }}
+          THEME: ${{ vars.THEME || 'light' }}
           SCRIPT_FILE: ${{ github.event.inputs.script }}
         run: |
           if [ -n "$SCRIPT_FILE" ]; then
