@@ -29,16 +29,20 @@ Rules:
 - Spell numbers the way they should be spoken ("sixty thousand", "fifty five percent").
 - For each part also give on_screen: 1-4 punchy words (may use digits and symbols, e.g. "55% of stores"; no emoji).
 - highlight: for each part, 1-2 important words copied exactly from its text (shown in red italic).
+- image_prompts: for hook and each detail, 2 short scene descriptions for an illustrator that SHOW the idea
+  literally so a child would understand it (e.g. "cute robots pushing shopping carts through a busy mall",
+  "a worried shopper holding a wallet away from a robot"). Concrete objects, people and actions; no text,
+  no real brand logos, no real people's faces. For comment_prompt and cta use [].
 - broll: for each part, 2-3 word stock-video search term (generic visuals, no brands/people's names).
 - title: YouTube Shorts title, max 70 chars, ends with #AI #Shorts
 - description: 2 lines + the source outlet names.
 - hashtags: 5 relevant hashtags.
 
 Return ONLY JSON:
-{{"hook": {{"text": "", "on_screen": "", "highlight": [], "broll": ""}},
-  "details": [{{"text": "", "on_screen": "", "highlight": [], "broll": ""}}, ...3],
-  "comment_prompt": {{"text": "", "on_screen": "", "highlight": [], "broll": ""}},
-  "cta": {{"text": "", "on_screen": "", "highlight": [], "broll": ""}},
+{{"hook": {{"text": "", "on_screen": "", "highlight": [], "image_prompts": [], "broll": ""}},
+  "details": [{{"text": "", "on_screen": "", "highlight": [], "image_prompts": [], "broll": ""}}, ...3],
+  "comment_prompt": {{"text": "", "on_screen": "", "highlight": [], "image_prompts": [], "broll": ""}},
+  "cta": {{"text": "", "on_screen": "", "highlight": [], "image_prompts": [], "broll": ""}},
   "title": "", "description": "", "hashtags": []}}"""
 
 

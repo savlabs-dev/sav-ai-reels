@@ -137,7 +137,7 @@ def paper_backgrounds(n=3):
     return out
 
 
-def card_from_photo(path, w=780, h=620, border=18):
+def card_from_photo(path, w=820, h=700, border=18):
     try:
         ph = Image.open(path).convert("RGB")
     except Exception:
@@ -147,7 +147,7 @@ def card_from_photo(path, w=780, h=620, border=18):
     return ph
 
 
-def frame_card(ph, zoom, w=780, h=620, border=18):
+def frame_card(ph, zoom, w=820, h=700, border=18):
     """Crop the photo (slow zoom), add white border + rounded corners."""
     cw, ch = int(w / zoom), int(h / zoom)
     x0, y0 = (ph.width - cw) // 2, (ph.height - ch) // 2
@@ -330,8 +330,9 @@ class Paper:
             s["kicker"] = f"// {i + 1:02d} · {names[min(k, len(names) - 1)]}"
             s["step"] = steps.index(s) if s in steps else -1
             s["n_steps"] = len(steps)
-            photo = (photos or {}).get(i)
-            s["_photo"] = card_from_photo(photo) if photo else None
+            ph = (photos or {}).get(i) or []
+            ph = [ph] if isinstance(ph, str) else ph
+            s["_photos"] = [c for c in (card_from_photo(p) for p in ph) if c is not None]
             s["_chunks"] = self._chunks(s["words"])
             hl = {w.lower().strip(".,!?'\"") for w in s.get("highlight", [])}
             s["_hl"] = hl
@@ -413,8 +414,21 @@ class Paper:
         k = lt / 0.4
         s = 0.55 + 0.45 * ease_out_back(k, 1.5)
         a = clamp01(k * 3)
-        if seg["_photo"] is not None:
-            card = frame_card(seg["_photo"], 1.0 + 0.05 * clamp01(lt / max(dur, 0.1)))
+        pics = seg["_photos"]
+        if pics:
+            n = len(pics)
+            slot = max(dur, 0.1) / n
+            cur = min(n - 1, int(lt / slot))
+            if cur > 0:  # previous image stays underneath, pushed aside like a stack of prints
+                prev = frame_card(pics[cur - 1], 1.05)
+                paste_c(fr, shadowed(prev), cx - 70, cy + 40, s=0.9, a=1.0, rot=rot - 10)
+            klt = lt - cur * slot
+            k = klt / 0.4
+            s = 0.55 + 0.45 * ease_out_back(k, 1.5)
+            a = clamp01(k * 3)
+            card = frame_card(pics[cur], 1.0 + 0.05 * clamp01(klt / slot))
+            if cur % 2:
+                rot = -rot
         else:
             key = ("tc", seg.get("on_screen", ""), seg.get("broll", ""))
             if key not in self.cache:

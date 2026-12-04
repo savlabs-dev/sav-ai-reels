@@ -10,7 +10,7 @@ import os
 import sys
 from datetime import datetime, timedelta, timezone
 
-from reels import news, notify, render, script as scr, visuals, voice
+from reels import images, news, notify, render, script as scr, visuals, voice
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -67,7 +67,7 @@ def main():
     music = os.path.join(ROOT, "assets", "music.mp3")
     style = os.environ.get("STYLE", "paper")
     if style == "paper":
-        pics = visuals.photos(segs, work)
+        pics = images.for_segments(segs, work, pexels_fallback=visuals.pexels_photo)
         total = render.render_paper(segs, wav, mp4, work, sources=s["sources"], music=music, photos=pics)
     else:  # "neon": stock video backgrounds + glowing overlay
         visuals.backgrounds(segs, work)

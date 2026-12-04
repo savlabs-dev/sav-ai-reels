@@ -13,7 +13,7 @@ Cost: **₹0**. Everything runs on free tiers.
 | 1. Find the story most outlets are covering | RSS feeds (Google News, TechCrunch, The Verge, ...) | `reels/news.py` |
 | 2. Write the script: hook → 3 details → comment prompt → like/follow | Gemini API free tier | `reels/script.py` |
 | 3. Voiceover | Kokoro TTS (Apache-2.0, commercial use OK) | `reels/voice.py` |
-| 4. Background video | Pexels (free licence) or colour gradient | `reels/visuals.py` |
+| 4. Illustrations that show the story (2 per fact) | Cloudflare Workers AI, FLUX.1 schnell (free tier); Pexels photos as backup | `reels/images.py` |
 | 5. Captions + assembly, 1080×1920 | FFmpeg | `reels/render.py` |
 | 6. Send to your phone | Telegram bot | `reels/notify.py` |
 
@@ -26,6 +26,7 @@ Add these in GitHub: **Settings → Secrets and variables → Actions → New re
 | Secret | Where to get it |
 |---|---|
 | `GEMINI_API_KEY` | https://aistudio.google.com/apikey → "Create API key" |
+| `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN` | Free Cloudflare account → AI → Workers AI → "Use REST API": copy the Account ID and create a token (Workers AI template). Used for the AI illustrations (FLUX.1 schnell, ~8 images/day, free allowance is plenty). |
 | `PEXELS_API_KEY` | https://www.pexels.com/api/ → sign up → "Your API key" |
 | `TELEGRAM_BOT_TOKEN` | In Telegram, message **@BotFather** → `/newbot` → copy the token |
 | `TELEGRAM_CHAT_ID` | Send any message to your new bot, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` and copy `"chat":{"id": ...}` |

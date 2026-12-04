@@ -6,6 +6,10 @@
     "highlight": [
       "shopping",
       "barely"
+    ],
+    "image_prompts": [
+      "cute friendly robots pushing shopping carts through a crowded shopping mall decorated for a Black Friday sale",
+      "a small robot carrying a giant pile of shopping bags looking confused"
     ]
   },
   "details": [
@@ -17,6 +21,10 @@
         "fifty",
         "five",
         "percent"
+      ],
+      "image_prompts": [
+        "dozens of little robots entering colourful shop entrances in a shopping street, shoppers watching surprised",
+        "a robot standing at a checkout counter with an almost empty shopping cart"
       ]
     },
     {
@@ -27,6 +35,10 @@
         "under",
         "one",
         "percent"
+      ],
+      "image_prompts": [
+        "a nearly empty shopping cart next to a tiny robot looking sad, big sale signs in the background",
+        "a bar chart made of shopping bags where one bag is tiny"
       ]
     },
     {
@@ -36,6 +48,10 @@
       "highlight": [
         "trust",
         "money"
+      ],
+      "image_prompts": [
+        "a worried shopper hugging their wallet while a robot holds out its hand",
+        "a person shaking their head at a robot offering to buy things on a laptop screen"
       ]
     }
   ],
