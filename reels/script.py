@@ -114,8 +114,9 @@ def cloudflare_json(prompt, temperature=0.7):
             out = r.json()["result"]["response"]
             if isinstance(out, dict):
                 return out
-            m = re.search(r"\{.*\}", out, re.S)
-            return json.loads(m.group(0) if m else out)
+            start = out.find("{")
+            obj, _ = json.JSONDecoder().raw_decode(out[start:] if start >= 0 else out)
+            return obj
         except Exception as e:
             print(f"[script] cloudflare {model}: {e}")
     return None
