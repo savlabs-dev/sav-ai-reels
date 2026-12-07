@@ -150,6 +150,11 @@ Return ONLY JSON: {{"pick": <number>, "why": "<one short line>"}}"""
 def pick_story(stories):
     if len(stories) <= 1:
         return stories[0]
+    import random
+
+    order = list(range(len(stories)))
+    random.shuffle(order)  # models tend to favour the last item; shuffle so position doesn't matter
+    stories = [stories[i] for i in order]
     cands = "\n".join(f"{i}. {s['headline']} | {s['articles'][0]['summary'][:160]} (outlets: {', '.join(s['outlets'][:4])})"
                       for i, s in enumerate(stories))
     try:
