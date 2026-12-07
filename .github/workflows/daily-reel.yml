@@ -16,7 +16,7 @@ permissions:
 jobs:
   reel:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
 
@@ -31,11 +31,32 @@ jobs:
       - name: Install Python packages
         run: pip install -r requirements.txt
 
-      - name: Cache voice model
+      - name: Cache voice models
         uses: actions/cache@v4
         with:
           path: ~/.cache/huggingface
-          key: kokoro-model-v1
+          key: voice-models-v2
+
+      - name: Find Adi's voice sample (voice note sent to the Telegram bot)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python reels/voice_sample.py "$RUNNER_TEMP/voice_sample.wav" > "$RUNNER_TEMP/vs.txt" || true
+          if [ -s "$RUNNER_TEMP/voice_sample.wav" ]; then
+            echo "VOICE_SAMPLE=$RUNNER_TEMP/voice_sample.wav" >> "$GITHUB_ENV"
+            echo "Voice sample found"
+          else
+            echo "No voice sample yet: using the standard voice"
+          fi
+
+      - name: Install the voice-clone model (only when a sample exists)
+        if: env.VOICE_SAMPLE != ''
+        run: |
+          python -m venv "$RUNNER_TEMP/clone"
+          "$RUNNER_TEMP/clone/bin/pip" install -q --index-url https://download.pytorch.org/whl/cpu torch==2.6.0 torchaudio==2.6.0
+          "$RUNNER_TEMP/clone/bin/pip" install -q chatterbox-tts
+          echo "CLONE_PY=$RUNNER_TEMP/clone/bin/python" >> "$GITHUB_ENV"
 
       - name: Make today's reel
         env:
@@ -69,6 +90,6 @@ jobs:
         run: |
           git config user.name "reel-bot"
           git config user.email "reel-bot@users.noreply.github.com"
-          git add history.json
+          git add history.json voice_sample.json 2>/dev/null || git add history.json
           git commit -m "Reel for $(TZ=Asia/Kolkata date +%F)" || echo "nothing to commit"
           git push

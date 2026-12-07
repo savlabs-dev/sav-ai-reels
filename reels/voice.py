@@ -91,6 +91,31 @@ def _edge(text):
     return audio.copy(), out
 
 
+def clone_all(texts):
+    """All parts at once in Adi's cloned voice (separate Python env, see clone_voice.py)."""
+    import json
+    import subprocess
+    import tempfile
+
+    py, sample = os.environ.get("CLONE_PY"), os.environ.get("VOICE_SAMPLE")
+    work = tempfile.mkdtemp()
+    with open(os.path.join(work, "parts.json"), "w") as f:
+        json.dump(texts, f)
+    here = os.path.dirname(os.path.abspath(__file__))
+    subprocess.run([py, os.path.join(here, "clone_voice.py"), sample, os.path.join(work, "parts.json"), work],
+                   check=True, timeout=1500)
+    out = []
+    for i, text in enumerate(texts):
+        pcm = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", os.path.join(work, f"part_{i}.wav"),
+                              "-f", "f32le", "-ac", "1", "-ar", str(SR), "pipe:1"], capture_output=True, check=True).stdout
+        audio = np.frombuffer(pcm, dtype=np.float32)
+        loud = np.where(np.abs(audio) > 0.015)[0]
+        if len(loud):
+            audio = audio[max(0, loud[0] - int(0.03 * SR)): loud[-1] + int(0.1 * SR)]
+        out.append((audio.copy(), _even_timing(text, 0.0, len(audio) / SR)))
+    return out
+
+
 def _silent(text):
     """Test engine: silence at ~2.6 words/second (used when Kokoro is unavailable)."""
     dur = max(1.0, len(text.split()) / 2.6)
@@ -110,9 +135,17 @@ def _even_timing(text, start, dur):
 
 def synthesize(segments, out_wav, engine=None):
     engine = engine or os.environ.get("TTS_ENGINE", "edge")
+    if os.environ.get("VOICE_SAMPLE") and os.environ.get("CLONE_PY") and engine != "silent":
+        try:
+            results = clone_all([seg["text"] for seg in segments])
+            print("[voice] using Adi's cloned voice")
+            engine = "done"
+        except Exception as e:
+            print(f"[voice] voice clone failed ({str(e)[:150]}); using the standard voice")
     fns = {"edge": _edge, "kokoro": _kokoro, "silent": _silent}
-    results = []
-    for seg in segments:
+    if engine != "done":
+        results = []
+    for seg in (segments if engine != "done" else []):
         for attempt in range(4):
             try:
                 results.append(fns.get(engine, _silent)(seg["text"]))
