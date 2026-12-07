@@ -111,15 +111,28 @@ def _even_timing(text, start, dur):
 def synthesize(segments, out_wav, engine=None):
     engine = engine or os.environ.get("TTS_ENGINE", "edge")
     fns = {"edge": _edge, "kokoro": _kokoro, "silent": _silent}
-    pieces, t = [], 0.0
+    results = []
     for seg in segments:
-        try:
-            audio, words = fns.get(engine, _silent)(seg["text"])
-        except Exception as e:
-            if engine != "edge":
-                raise
-            print(f"[voice] edge voice failed ({e}); using Kokoro for this part")
-            audio, words = _kokoro(seg["text"])
+        for attempt in range(4):
+            try:
+                results.append(fns.get(engine, _silent)(seg["text"]))
+                break
+            except Exception as e:
+                if engine != "edge" or attempt == 3:
+                    if engine != "edge":
+                        raise
+                    print(f"[voice] edge voice failed 4 times ({str(e)[:120]}); using Kokoro for the WHOLE reel")
+                    results = None
+                    break
+                print(f"[voice] edge hiccup, retrying in {5 * (attempt + 1)}s")
+                import time
+                time.sleep(5 * (attempt + 1))
+        if results is None:
+            break
+    if results is None:  # keep one consistent voice
+        results = [_kokoro(seg["text"]) for seg in segments]
+    pieces, t = [], 0.0
+    for seg, (audio, words) in zip(segments, results):
         seg["start"] = t
         seg["words"] = [(w, t + s, t + e) for w, s, e in words]
         t += len(audio) / SR
