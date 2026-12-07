@@ -204,6 +204,9 @@ def _check(sc):
     det = sc.get("details")
     if not isinstance(det, list) or len(det) < 2 or not all(isinstance(d, dict) and d.get("text") for d in det):
         return "missing details"
+    words = sum(len(str(p.get("text", "")).split()) for p in [sc["hook"], *det, sc["comment_prompt"], sc["cta"]])
+    if words < 52 or words > 90:
+        return f"{words} words (need about 60-72)"
     for part in [sc["hook"], *det, sc["comment_prompt"], sc["cta"]]:
         part.setdefault("on_screen", "")
         part.setdefault("highlight", [])
