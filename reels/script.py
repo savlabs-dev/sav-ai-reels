@@ -10,7 +10,7 @@ import time
 
 import requests
 
-MODELS = [m for m in [os.environ.get("GEMINI_MODEL"), "gemini-flash-latest", "gemini-flash-lite-latest"] if m]
+MODELS = [m for m in [os.environ.get("GEMINI_MODEL"), "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-flash-lite-latest"] if m]
 SERIES = os.environ.get("SERIES_NAME", "Daily AI Drop")
 
 PROMPT = """You write scripts for a viral YouTube Shorts / Instagram Reels series called "{series}".
@@ -19,10 +19,27 @@ It explains the day's top AI/tech news to a general audience in 25-30 seconds.
 STORY (several outlets reporting the same event):
 {articles}
 
-VOICE: talk like a smart friend sending a voice note, not a news anchor. Simple spoken English a 12-year-old
-gets. Use contractions (it's, they're, you'll). Mix short and medium sentences. Every sentence must add a NEW
-fact or idea; never repeat or rephrase the hook later. No filler ("In today's news", "This is a big deal",
-"game-changer", "let's dive in", "in a world where", "buckle up", "stay tuned").
+VOICE: talk like a smart, slightly hyped friend sending a voice note, not a news anchor. Simple spoken English a
+12-year-old gets. Contractions (it's, they're, you'll). Short punchy sentences, with the odd longer one for rhythm.
+Every sentence adds something NEW; never repeat or rephrase the hook. Banned filler: "In today's news",
+"This is a big deal", "game-changer", "let's dive in", "in a world where", "buckle up", "stay tuned",
+"revolutionize", "landscape", "delve", "exciting times".
+
+RETENTION TRICKS (use them):
+- Open a curiosity gap in the hook that only gets closed in detail 3, so people watch to the end.
+- Make it about the VIEWER: "your phone", "your job", "your feed", "you'll".
+- Use one vivid, concrete detail or comparison (e.g. "that's like every person in Mumbai...") built ONLY from
+  facts in the articles.
+- Put a pattern-break word at the start of detail 2 or 3 ("But.", "Here's the catch.", "Plot twist:").
+- End detail 3 on a stake or a cliffhanger, not a summary.
+
+EXAMPLE of the tone (different story, do not copy the words):
+hook: "Your next job interview might be with a robot. And it's already happening."
+details: ["A company just let an AI run thousands of first-round interviews, start to finish.",
+          "Here's the catch. Candidates didn't always know they weren't talking to a human.",
+          "And if this works, every big company will want one before next year's hiring season."]
+comment_prompt: "Would you rather be interviewed by AI or a human? One word."
+cta: "Follow for the AI news that actually affects you."
 
 TODAY'S HOOK STYLE: {hook_style}
 
@@ -30,11 +47,13 @@ DON'T REUSE these lines from recent reels (write something clearly different):
 {recent}
 
 Rules:
-- Use ONLY facts stated in the articles above. Never invent numbers, names or quotes.
+- Use ONLY facts stated in the articles above. Never invent numbers, names, quotes or comparisons that aren't
+  derivable from them.
 - Total voiceover 60-72 words (about 27 seconds).
-- hook: max 12 words in today's hook style. Surprising and specific (a name, number or object). No clickbait lies.
-- details: exactly 3 sentences: (1) what happened, concretely; (2) why it matters to a normal person's life,
-  money, job or phone; (3) what happens next or the twist. Each one starts differently.
+- hook_options: write 3 different hooks (max 12 words each) in today's style, then put the most scroll-stopping
+  one in hook.text. Specific (a name, number or object), no clickbait lies.
+- details: exactly 3 sentences: (1) what happened, concretely; (2) why it matters to the viewer;
+  (3) the twist / what happens next, ending on stakes. Each starts differently.
 - comment_prompt: one line about THIS story that invites an opinion or a one-word answer, max 14 words.
   Make it specific to the story, not a generic "yes or no".
 - cta: max 9 words asking to like/follow for daily AI news, phrased freshly (not the recent ones above).
@@ -51,7 +70,8 @@ Rules:
 - hashtags: 5 relevant hashtags.
 
 Return ONLY JSON:
-{{"hook": {{"text": "", "on_screen": "", "highlight": [], "image_prompts": [], "broll": ""}},
+{{"hook_options": ["", "", ""],
+  "hook": {{"text": "", "on_screen": "", "highlight": [], "image_prompts": [], "broll": ""}},
   "details": [{{"text": "", "on_screen": "", "highlight": [], "image_prompts": [], "broll": ""}}, ...3],
   "comment_prompt": {{"text": "", "on_screen": "", "highlight": [], "image_prompts": [], "broll": ""}},
   "cta": {{"text": "", "on_screen": "", "highlight": [], "image_prompts": [], "broll": ""}},
