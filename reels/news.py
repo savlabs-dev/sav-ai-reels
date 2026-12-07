@@ -77,9 +77,15 @@ def fetch_items():
     return items
 
 
+FINANCE = re.compile(r"nasdaq|tradingview|barron|benzinga|motley|yahoo finance|investing\.com|kotak|seeking alpha|"
+                     r"marketbeat|zacks|stocktwits|marketwatch|insidermonkey|gurufocus", re.I)
+STOCKY = re.compile(r"\b(stock|shares|price target|buy now|prediction:|dividend|portfolio|valuation|earnings call)\b", re.I)
+
+
 def cluster(items, min_overlap=0.3):
     """Group headlines about the same event (simple word overlap)."""
     clusters = []
+    items = [i for i in items if not FINANCE.search(i["outlet"]) and not STOCKY.search(i["title"])]
     for it in items:
         for c in clusters:
             inter = len(it["words"] & c["words"])

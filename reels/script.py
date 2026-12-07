@@ -19,14 +19,25 @@ It explains the day's top AI/tech news to a general audience in 25-30 seconds.
 STORY (several outlets reporting the same event):
 {articles}
 
-Write the voiceover in simple spoken English (a 12-year-old should understand it).
+VOICE: talk like a smart friend sending a voice note, not a news anchor. Simple spoken English a 12-year-old
+gets. Use contractions (it's, they're, you'll). Mix short and medium sentences. Every sentence must add a NEW
+fact or idea; never repeat or rephrase the hook later. No filler ("In today's news", "This is a big deal",
+"game-changer", "let's dive in", "in a world where", "buckle up", "stay tuned").
+
+TODAY'S HOOK STYLE: {hook_style}
+
+DON'T REUSE these lines from recent reels (write something clearly different):
+{recent}
+
 Rules:
 - Use ONLY facts stated in the articles above. Never invent numbers, names or quotes.
-- Total voiceover 60-75 words.
-- hook: max 12 words, surprising, makes people stop scrolling. No clickbait lies.
-- details: exactly 3 short sentences: what happened, why it matters, what's next.
-- comment_prompt: one line that makes people comment, e.g. a yes/no question or "Comment X and I'll explain...". Max 15 words.
-- cta: "Like and follow for your daily AI update." (you may vary it slightly, max 10 words)
+- Total voiceover 60-72 words (about 27 seconds).
+- hook: max 12 words in today's hook style. Surprising and specific (a name, number or object). No clickbait lies.
+- details: exactly 3 sentences: (1) what happened, concretely; (2) why it matters to a normal person's life,
+  money, job or phone; (3) what happens next or the twist. Each one starts differently.
+- comment_prompt: one line about THIS story that invites an opinion or a one-word answer, max 14 words.
+  Make it specific to the story, not a generic "yes or no".
+- cta: max 9 words asking to like/follow for daily AI news, phrased freshly (not the recent ones above).
 - Spell numbers the way they should be spoken ("sixty thousand", "fifty five percent").
 - For each part also give on_screen: 1-4 punchy words (may use digits and symbols, e.g. "55% of stores"; no emoji).
 - highlight: for each part, 1-2 important words copied exactly from its text (shown in red italic).
@@ -122,10 +133,13 @@ def cloudflare_json(prompt, temperature=0.7):
     return None
 
 
-PICK = """You pick ONE story for a 30-second viral AI/tech news reel for a general audience in India and worldwide.
-Prefer: big companies or products people know (ChatGPT, Google, Apple, Nvidia, Meta, Tesla...), launches, surprising
-numbers, things that affect normal people's jobs, money or phones. Avoid: press releases, small company PR,
-conferences, sponsored content, stock-tip articles, and stories with no clear fact.
+PICK = """You pick ONE story for a 30-second viral AI/tech news reel for young people (18-30) in India and worldwide.
+Test: would someone forward this to a friend with "bro did you see this?!" Pick the story most likely to.
+Strongly prefer: new things people can USE or SEE (an app feature, a gadget, a robot, a free tool), a famous
+product or person (ChatGPT, Google, Apple, Samsung, Meta, Elon Musk, Tesla...), a jaw-dropping number, something
+funny or weird, or a change to jobs, money, phones or social media.
+Avoid: government policy and regulation, security/cryptography, lawsuits, stock market and investing pieces,
+earnings, conferences, press releases, small-company PR, and anything you'd need background to understand.
 
 Candidates:
 {cands}
@@ -136,7 +150,8 @@ Return ONLY JSON: {{"pick": <number>, "why": "<one short line>"}}"""
 def pick_story(stories):
     if len(stories) <= 1:
         return stories[0]
-    cands = "\n".join(f"{i}. {s['headline']} (outlets: {', '.join(s['outlets'][:5])})" for i, s in enumerate(stories))
+    cands = "\n".join(f"{i}. {s['headline']} | {s['articles'][0]['summary'][:160]} (outlets: {', '.join(s['outlets'][:4])})"
+                      for i, s in enumerate(stories))
     try:
         res = gemini_json(PICK.format(cands=cands), temperature=0.2)
         i = int(res.get("pick", 0))
@@ -147,8 +162,24 @@ def pick_story(stories):
         return stories[0]
 
 
-def write_script(story, api_key=None):
-    script = gemini_json(PROMPT.format(series=SERIES, articles=_articles_text(story)), api_key=api_key)
+HOOK_STYLES = [
+    "a surprising number up front (e.g. 'One point five billion people just got...')",
+    "a direct question to the viewer (e.g. 'Would you let an AI...?')",
+    "a bold, specific statement (e.g. 'Your next phone call might not be a human.')",
+    "a 'this just happened' moment (e.g. 'Google quietly switched on...')",
+    "a relatable everyday scene (e.g. 'Imagine ordering lunch and a robot...')",
+    "a contrast or twist (e.g. 'Everyone expected X. Instead, Y.')",
+]
+
+
+def write_script(story, recent=None, api_key=None):
+    import random
+
+    recent = recent or []
+    style = random.Random(story.get("headline", "")).choice(HOOK_STYLES)
+    rec = "\n".join(f"- {r}" for r in recent[-12:]) or "- (none yet)"
+    prompt = PROMPT.format(series=SERIES, articles=_articles_text(story), hook_style=style, recent=rec)
+    script = gemini_json(prompt, temperature=0.9, api_key=api_key)
     return finalize(script, story)
 
 

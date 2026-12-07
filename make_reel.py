@@ -43,7 +43,7 @@ def main():
             s = json.load(f)
         story = {"headline": s.get("title", ""), "outlets": s.get("sources", []), "articles": []}
     else:
-        stories = news.top_stories(n=6, skip_titles=[h["headline"] for h in history[-7:]])
+        stories = news.top_stories(n=10, skip_titles=[h["headline"] for h in history[-7:]])
         for st in stories:
             print(f"[news] score {st['score']:>2} | {', '.join(st['outlets'])} | {st['headline']}")
         if not stories:
@@ -52,7 +52,8 @@ def main():
             return
         story = scr.pick_story(stories)
         print(f"[news] chosen: {story['headline']}")
-        s = scr.write_script(story)
+        recent = [line for h in history[-6:] for line in h.get("lines", [])]
+        s = scr.write_script(story, recent=recent)
         n = scr.word_count(s)
         print(f"[script] {n} words")
     s.setdefault("sources", story["outlets"])
@@ -76,7 +77,8 @@ def main():
     print(f"[render] {mp4} ({total:.1f}s)")
 
     notify.send_telegram(mp4, s)
-    history.append({"date": day, "headline": story["headline"], "title": s.get("title", "")})
+    lines = [s["hook"]["text"], s["comment_prompt"]["text"], s["cta"]["text"]]
+    history.append({"date": day, "headline": story["headline"], "title": s.get("title", ""), "lines": lines})
     with open(HISTORY, "w") as f:
         json.dump(history[-60:], f, indent=2, ensure_ascii=False)
 

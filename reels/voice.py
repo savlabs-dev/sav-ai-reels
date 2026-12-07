@@ -3,12 +3,15 @@
 Returns one WAV file plus word timings, which we use for the captions.
 """
 import os
+import re
 import wave
 
 import numpy as np
 
 SR = 24000
 VOICE = os.environ.get("KOKORO_VOICE", "af_heart")
+EDGE_VOICE = os.environ.get("EDGE_VOICE", "en-US-AndrewMultilingualNeural")
+EDGE_RATE = os.environ.get("EDGE_RATE", "+6%")
 SPEED = float(os.environ.get("KOKORO_SPEED", "1.0"))
 GAP = 0.18  # short pause between parts, in seconds
 
@@ -41,6 +44,53 @@ def _kokoro(text):
     return np.concatenate(chunks).astype(np.float32), words
 
 
+def _edge(text):
+    """Microsoft neural voice via edge-tts: very natural, free, gives word timings."""
+    import asyncio
+    import subprocess
+
+    import edge_tts
+
+    async def run():
+        audio, words = bytearray(), []
+        com = edge_tts.Communicate(text, EDGE_VOICE, rate=EDGE_RATE, boundary="WordBoundary")
+        async for chunk in com.stream():
+            if chunk["type"] == "audio":
+                audio += chunk["data"]
+            elif chunk["type"] == "WordBoundary":
+                st = chunk["offset"] / 1e7
+                words.append((chunk["text"], st, st + chunk["duration"] / 1e7))
+        return bytes(audio), words
+
+    mp3, words = asyncio.run(run())
+    pcm = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", "pipe:0", "-f", "f32le", "-ac", "1", "-ar", str(SR), "pipe:1"],
+                         input=mp3, capture_output=True, check=True).stdout
+    audio = np.frombuffer(pcm, dtype=np.float32)
+    # trim leading/trailing silence so parts flow together
+    loud = np.where(np.abs(audio) > 0.01)[0]
+    lead = max(0, loud[0] - int(0.03 * SR)) if len(loud) else 0
+    tail = min(len(audio), loud[-1] + int(0.08 * SR)) if len(loud) else len(audio)
+    audio = audio[lead:tail]
+    shift = lead / SR
+    # glue punctuation from the original text back onto the spoken words (for captions)
+    src = text.split()
+    out, j = [], 0
+    for w, a, b in words:
+        if not re.sub(r"\W", "", w):
+            continue
+        tok = w
+        while j < len(src):
+            if re.sub(r"\W", "", src[j]).lower().startswith(re.sub(r"\W", "", w).lower()[:3]):
+                tok = src[j]
+                j += 1
+                break
+            j += 1
+        out.append((tok, max(0.0, a - shift), max(0.0, b - shift)))
+    if not out:
+        out = _even_timing(text, 0.0, len(audio) / SR)
+    return audio.copy(), out
+
+
 def _silent(text):
     """Test engine: silence at ~2.6 words/second (used when Kokoro is unavailable)."""
     dur = max(1.0, len(text.split()) / 2.6)
@@ -59,11 +109,17 @@ def _even_timing(text, start, dur):
 
 
 def synthesize(segments, out_wav, engine=None):
-    engine = engine or os.environ.get("TTS_ENGINE", "kokoro")
-    fn = _kokoro if engine == "kokoro" else _silent
+    engine = engine or os.environ.get("TTS_ENGINE", "edge")
+    fns = {"edge": _edge, "kokoro": _kokoro, "silent": _silent}
     pieces, t = [], 0.0
     for seg in segments:
-        audio, words = fn(seg["text"])
+        try:
+            audio, words = fns.get(engine, _silent)(seg["text"])
+        except Exception as e:
+            if engine != "edge":
+                raise
+            print(f"[voice] edge voice failed ({e}); using Kokoro for this part")
+            audio, words = _kokoro(seg["text"])
         seg["start"] = t
         seg["words"] = [(w, t + s, t + e) for w, s, e in words]
         t += len(audio) / SR
