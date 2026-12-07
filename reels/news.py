@@ -9,7 +9,8 @@ import time
 import feedparser
 
 FEEDS = {
-    "Google News": "https://news.google.com/rss/search?q=artificial+intelligence+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    "Google News": "https://news.google.com/rss/search?q=OpenAI+OR+ChatGPT+OR+Gemini+OR+Anthropic+OR+Nvidia+OR+%22AI+model%22+OR+%22AI+chip%22+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    "Google News Tech": "https://news.google.com/rss/topics/CAAqJggKIiBDQkFTRWdvSUwyMHZNRGRqTVhZU0FtVnVHZ0pWVXlnQVAB?hl=en-US&gl=US&ceid=US:en",
     "TechCrunch": "https://techcrunch.com/category/artificial-intelligence/feed/",
     "The Verge": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml",
     "VentureBeat": "https://venturebeat.com/category/ai/feed/",
@@ -26,9 +27,15 @@ AI_WORDS = re.compile(
 STOP = set(
     "the a an and or of to in on for with at by from is are was were be this that it its as "
     "after over into new says say said how why what will can could about more than up out "
-    "you your we our their they he she his her has have had not but just now ai".split()
+    "you your we our their they he she his her has have had not but just now ai artificial intelligence "
+    "technology tech 2026 news today report".split()
 )
 MAX_AGE_HOURS = 30
+# Big, trusted outlets count double, so press releases and tiny sites don't win
+MAJOR = re.compile(r"reuters|verge|techcrunch|cnbc|bloomberg|bbc|wired|ars technica|engadget|axios|the information|"
+                   r"new york times|wall street|financial times|business insider|venturebeat|mit tech|hacker news|"
+                   r"guardian|associated press|cnn|forbes|times of india|ndtv|mint|economic times|indian express|"
+                   r"hindustan times|moneycontrol|the hindu|zdnet|9to5|tom's hardware|the decoder", re.I)
 
 
 def _words(text):
@@ -84,7 +91,7 @@ def cluster(items, min_overlap=0.3):
             clusters.append({"words": set(it["words"]), "items": [it]})
     for c in clusters:
         c["outlets"] = sorted({i["outlet"] for i in c["items"]})
-        c["score"] = len(c["outlets"]) * 2 + len(c["items"])
+        c["score"] = sum(2 if MAJOR.search(o) else 1 for o in c["outlets"]) * 2 + len(c["items"])
     return sorted(clusters, key=lambda c: c["score"], reverse=True)
 
 

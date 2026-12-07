@@ -43,14 +43,15 @@ def main():
             s = json.load(f)
         story = {"headline": s.get("title", ""), "outlets": s.get("sources", []), "articles": []}
     else:
-        stories = news.top_stories(n=3, skip_titles=[h["headline"] for h in history[-7:]])
+        stories = news.top_stories(n=6, skip_titles=[h["headline"] for h in history[-7:]])
         for st in stories:
             print(f"[news] score {st['score']:>2} | {', '.join(st['outlets'])} | {st['headline']}")
         if not stories:
             sys.exit("No AI stories found in the feeds today.")
         if args.dry_run:
             return
-        story = stories[0]
+        story = scr.pick_story(stories)
+        print(f"[news] chosen: {story['headline']}")
         s = scr.write_script(story)
         n = scr.word_count(s)
         print(f"[script] {n} words")

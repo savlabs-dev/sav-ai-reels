@@ -6,10 +6,11 @@ Every reel follows Adi's template:
 import json
 import os
 import re
+import time
 
 import requests
 
-MODEL = os.environ.get("GEMINI_MODEL", "gemini-flash-latest")
+MODELS = [m for m in [os.environ.get("GEMINI_MODEL"), "gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest"] if m]
 SERIES = os.environ.get("SERIES_NAME", "Daily AI Drop")
 
 PROMPT = """You write scripts for a viral YouTube Shorts / Instagram Reels series called "{series}".
@@ -53,20 +54,65 @@ def _articles_text(story):
     return "\n".join(lines)
 
 
-def write_script(story, api_key=None):
+def gemini_json(prompt, temperature=0.7, api_key=None):
+    """Call Gemini and parse JSON. Retries when Google is busy (503/429) and falls back to other free models."""
     api_key = api_key or os.environ.get("GEMINI_API_KEY")
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY is not set")
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
-    body = {
-        "contents": [{"parts": [{"text": PROMPT.format(series=SERIES, articles=_articles_text(story))}]}],
-        "generationConfig": {"temperature": 0.7, "responseMimeType": "application/json"},
-    }
-    r = requests.post(url, json=body, headers={"x-goog-api-key": api_key}, timeout=90)
-    r.raise_for_status()
-    text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
-    text = re.sub(r"^```(json)?|```$", "", text.strip(), flags=re.M)
-    script = json.loads(text)
+    body = {"contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": temperature, "responseMimeType": "application/json"}}
+    last = None
+    for model in MODELS:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        for attempt in range(4):
+            try:
+                r = requests.post(url, json=body, headers={"x-goog-api-key": api_key}, timeout=120)
+                if r.status_code in (429, 500, 502, 503, 504):
+                    last = f"{model}: HTTP {r.status_code}"
+                    print(f"[script] {last}, retrying in {15 * (attempt + 1)}s")
+                    time.sleep(15 * (attempt + 1))
+                    continue
+                if r.status_code == 404:
+                    last = f"{model}: not found"
+                    break
+                r.raise_for_status()
+                text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+                text = re.sub(r"^```(json)?|```$", "", text.strip(), flags=re.M)
+                return json.loads(text)
+            except (requests.RequestException, KeyError, ValueError) as e:
+                last = f"{model}: {e}"
+                print(f"[script] {last}")
+                time.sleep(10)
+    raise RuntimeError(f"Gemini failed on every model: {last}")
+
+
+PICK = """You pick ONE story for a 30-second viral AI/tech news reel for a general audience in India and worldwide.
+Prefer: big companies or products people know (ChatGPT, Google, Apple, Nvidia, Meta, Tesla...), launches, surprising
+numbers, things that affect normal people's jobs, money or phones. Avoid: press releases, small company PR,
+conferences, sponsored content, stock-tip articles, and stories with no clear fact.
+
+Candidates:
+{cands}
+
+Return ONLY JSON: {{"pick": <number>, "why": "<one short line>"}}"""
+
+
+def pick_story(stories):
+    if len(stories) <= 1:
+        return stories[0]
+    cands = "\n".join(f"{i}. {s['headline']} (outlets: {', '.join(s['outlets'][:5])})" for i, s in enumerate(stories))
+    try:
+        res = gemini_json(PICK.format(cands=cands), temperature=0.2)
+        i = int(res.get("pick", 0))
+        print(f"[script] picked #{i}: {res.get('why', '')}")
+        return stories[i if 0 <= i < len(stories) else 0]
+    except Exception as e:
+        print(f"[script] pick failed ({e}); using top-scored story")
+        return stories[0]
+
+
+def write_script(story, api_key=None):
+    script = gemini_json(PROMPT.format(series=SERIES, articles=_articles_text(story)), api_key=api_key)
     return finalize(script, story)
 
 
