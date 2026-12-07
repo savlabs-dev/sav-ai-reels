@@ -184,8 +184,35 @@ def write_script(story, recent=None, api_key=None):
     style = random.Random(story.get("headline", "")).choice(HOOK_STYLES)
     rec = "\n".join(f"- {r}" for r in recent[-12:]) or "- (none yet)"
     prompt = PROMPT.format(series=SERIES, articles=_articles_text(story), hook_style=style, recent=rec)
-    script = gemini_json(prompt, temperature=0.9, api_key=api_key)
-    return finalize(script, story)
+    last = None
+    for attempt in range(3):
+        script = gemini_json(prompt, temperature=0.9, api_key=api_key)
+        problem = _check(script)
+        if not problem:
+            return finalize(script, story)
+        last = problem
+        print(f"[script] draft rejected ({problem}); writing again")
+    raise RuntimeError(f"Could not get a usable script: {last}")
+
+
+def _check(sc):
+    if not isinstance(sc, dict):
+        return "not an object"
+    for k in ("hook", "comment_prompt", "cta"):
+        if not isinstance(sc.get(k), dict) or not str(sc[k].get("text", "")).strip():
+            return f"missing {k}"
+    det = sc.get("details")
+    if not isinstance(det, list) or len(det) < 2 or not all(isinstance(d, dict) and d.get("text") for d in det):
+        return "missing details"
+    for part in [sc["hook"], *det, sc["comment_prompt"], sc["cta"]]:
+        part.setdefault("on_screen", "")
+        part.setdefault("highlight", [])
+        part.setdefault("image_prompts", [])
+        part.setdefault("broll", "technology")
+    sc.setdefault("title", sc["hook"]["text"][:60] + " #AI #Shorts")
+    sc.setdefault("description", "")
+    sc.setdefault("hashtags", ["#AI", "#AINews", "#Tech", "#Shorts"])
+    return None
 
 
 def finalize(script, story):

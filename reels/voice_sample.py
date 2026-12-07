@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 
 import requests
 
@@ -40,9 +41,20 @@ def main(out_wav):
     if not state.get("file_id"):
         return
     try:
-        info = requests.get(f"{api}/getFile", params={"file_id": state["file_id"]}, timeout=30).json()
-        path = info["result"]["file_path"]
-        data = requests.get(f"https://api.telegram.org/file/bot{token}/{path}", timeout=60).content
+        data = None
+        for attempt in range(5):
+            try:
+                info = requests.get(f"{api}/getFile", params={"file_id": state["file_id"]}, timeout=30).json()
+                path = info["result"]["file_path"]
+                r = requests.get(f"https://api.telegram.org/file/bot{token}/{path}", timeout=60)
+                r.raise_for_status()
+                data = r.content
+                break
+            except Exception as e:
+                print(f"[sample] download attempt {attempt + 1} failed: {e}", file=sys.stderr)
+                time.sleep(4 * (attempt + 1))
+        if data is None:
+            return
         raw = out_wav + ".src"
         with open(raw, "wb") as f:
             f.write(data)
