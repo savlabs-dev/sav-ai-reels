@@ -89,7 +89,7 @@ def gemini_json(prompt, temperature=0.7, api_key=None):
                 r.raise_for_status()
                 text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
                 text = re.sub(r"^```(json)?|```$", "", text.strip(), flags=re.M)
-                return json.loads(text)
+                return json.loads(text, strict=False)
             except (requests.RequestException, KeyError, ValueError) as e:
                 last = f"{model}: {e}"
                 print(f"[script] {last}")
@@ -126,7 +126,7 @@ def cloudflare_json(prompt, temperature=0.7):
             if isinstance(out, dict):
                 return out
             start = out.find("{")
-            obj, _ = json.JSONDecoder().raw_decode(out[start:] if start >= 0 else out)
+            obj, _ = json.JSONDecoder(strict=False).raw_decode(out[start:] if start >= 0 else out)
             return obj
         except Exception as e:
             print(f"[script] cloudflare {model}: {e}")

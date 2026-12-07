@@ -8,7 +8,7 @@ Layers (bottom to top):
 import os
 import subprocess
 
-from . import overlay, paper, sfx
+from . import music as music_mod, noir, overlay, paper, sfx
 
 W, H, FPS = 1080, 1920, 30
 TAIL = 1.2  # seconds after the last word (lets the CTA animation finish)
@@ -49,7 +49,7 @@ def render(segments, voice_wav, out_mp4, workdir, sources=(), music=None, has_st
     if music and os.path.exists(music):
         inputs += ["-stream_loop", "-1", "-i", music]
         audio += (f"[4:a]volume=0.07,afade=t=out:st={total - 1.2:.2f}:d=1.2[m];"
-                  "[v][x][m]amix=inputs=3:duration=first:normalize=0,alimiter=limit=0.95[a]")
+                  "[v][x][m]amix=inputs=3:duration=first:normalize=0,loudnorm=I=-13:TP=-1.2:LRA=9,aresample=48000[a]")
     else:
         audio += "[v][x]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[a]"
     cmd = ["ffmpeg", "-y", "-loglevel", "error", *inputs,
@@ -68,26 +68,35 @@ def render(segments, voice_wav, out_mp4, workdir, sources=(), music=None, has_st
     return total
 
 
-def render_paper(segments, voice_wav, out_mp4, workdir, sources=(), music=None, photos=None):
-    """Paper editorial style: every frame is drawn in Python, no background video."""
+def render_paper(segments, voice_wav, out_mp4, workdir, sources=(), music=None, photos=None, style="paper"):
+    """Paper / noir styles: every frame is drawn in Python, no background video.
+    Music: your own file if given, otherwise an original generated bed that ducks under the voice."""
     total = segments[-1]["end"] + TAIL
     fx = sfx.track(segments, total, os.path.join(workdir, "sfx.wav"))
+    if not (music and os.path.exists(music)):
+        music = music_mod.track(total, os.path.join(workdir, "music.wav"), seed=segments[0]["text"]) \
+            if os.environ.get("MUSIC", "on") != "off" else None
     inputs = ["-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
               "-i", voice_wav, "-i", fx]
-    audio = "[1:a]apad[v];[2:a]volume=0.55[x];"
-    if music and os.path.exists(music):
+    sfx_vol = 0.5
+    audio = (f"[1:a]apad,acompressor=threshold=0.1:ratio=3:attack=5:release=120:makeup=2,"
+             f"asplit=2[v][key];[2:a]volume={sfx_vol}[x];")
+    if music:
         inputs += ["-stream_loop", "-1", "-i", music]
-        audio += (f"[3:a]volume=0.07,afade=t=out:st={total - 1.2:.2f}:d=1.2[m];"
-                  "[v][x][m]amix=inputs=3:duration=first:normalize=0,alimiter=limit=0.95[a]")
+        vol = os.environ.get("MUSIC_VOLUME", "0.22")
+        audio += (f"[3:a]aformat=channel_layouts=mono,volume={vol},afade=t=out:st={total - 1.5:.2f}:d=1.5[m0];"
+                  "[m0][key]sidechaincompress=threshold=0.03:ratio=6:attack=15:release=350[m];"
+                  "[v][x][m]amix=inputs=3:duration=first:normalize=0,loudnorm=I=-13:TP=-1.2:LRA=9,aresample=48000[a]")
     else:
-        audio += "[v][x]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[a]"
+        audio += "[key]anullsink;[v][x]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-13:TP=-1.2:LRA=9,aresample=48000[a]"
     cmd = ["ffmpeg", "-y", "-loglevel", "error", *inputs,
            "-filter_complex", f"[0:v]format=yuv420p[vid];{audio}",
            "-map", "[vid]", "-map", "[a]", "-t", f"{total:.3f}",
            "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-tune", "animation", "-pix_fmt", "yuv420p",
            "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", out_mp4]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-    pp = paper.Paper(segments, total, list(sources), voice_wav=voice_wav, photos=photos)
+    cls = noir.Noir if style == "noir" else paper.Paper
+    pp = cls(segments, total, list(sources), voice_wav=voice_wav, photos=photos)
     try:
         overlay.stream(pp, total, proc.stdin)
     finally:

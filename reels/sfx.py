@@ -45,9 +45,28 @@ def ding(dur=0.7):
     return s * _env(n, 0.005, 5) * 0.25
 
 
+def impact(dur=1.2):
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    f = 38 + 90 * np.exp(-t * 18)
+    boom = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 3.2)
+    noise = np.random.default_rng(9).standard_normal(n) * np.exp(-t * 22) * 0.35
+    s = boom + noise
+    return s / np.abs(s).max() * 0.9
+
+
+def riser(dur=0.9):
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    f = 300 + 2200 * (t / dur) ** 2
+    s = np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.15 + np.random.default_rng(4).standard_normal(n) * 0.12
+    return s * (t / dur) ** 2 * 0.6
+
+
 def track(segments, total, path):
     buf = np.zeros(int(SR * (total + 1)))
     w, p, d = whoosh(), pop(), ding()
+    hit, rise = impact(), riser()
 
     def put(sound, t):
         i = max(0, int(t * SR))
@@ -58,7 +77,9 @@ def track(segments, total, path):
         if k > 0:
             put(w, seg["start"] - 0.2)
         if seg["kind"] == "hook":
-            put(p * 0.7, seg["start"] + 0.02)
+            put(hit, max(0.0, seg["start"]))
+            if len(segments) > 1:
+                put(rise, segments[1]["start"] - len(rise) / SR)
         elif seg.get("on_screen"):
             put(p, seg["start"] + 0.05)
         if seg["kind"] == "cta":

@@ -47,7 +47,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           FONT: Inter Display
           SERIES_NAME: ${{ vars.SERIES_NAME || 'Daily AI Drop' }}
-          STYLE: ${{ vars.STYLE || 'paper' }}
+          STYLE: ${{ vars.STYLE || 'noir' }}
           THEME: ${{ vars.THEME || 'dark' }}
           SCRIPT_FILE: ${{ github.event.inputs.script }}
         run: |
