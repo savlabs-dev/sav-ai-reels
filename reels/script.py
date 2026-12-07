@@ -10,7 +10,7 @@ import time
 
 import requests
 
-MODELS = [m for m in [os.environ.get("GEMINI_MODEL"), "gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest"] if m]
+MODELS = [m for m in [os.environ.get("GEMINI_MODEL"), "gemini-flash-latest", "gemini-flash-lite-latest"] if m]
 SERIES = os.environ.get("SERIES_NAME", "Daily AI Drop")
 
 PROMPT = """You write scripts for a viral YouTube Shorts / Instagram Reels series called "{series}".
@@ -83,7 +83,42 @@ def gemini_json(prompt, temperature=0.7, api_key=None):
                 last = f"{model}: {e}"
                 print(f"[script] {last}")
                 time.sleep(10)
-    raise RuntimeError(f"Gemini failed on every model: {last}")
+    print(f"[script] Gemini unavailable ({last}); trying Cloudflare backup model")
+    res = cloudflare_json(prompt, temperature)
+    if res is not None:
+        return res
+    raise RuntimeError(f"Gemini and the Cloudflare backup both failed: {last}")
+
+
+CF_MODELS = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-3.1-8b-instruct"]
+
+
+def cloudflare_json(prompt, temperature=0.7):
+    """Backup writer: free Llama models on Cloudflare Workers AI (same account as the images)."""
+    acct, token = os.environ.get("CLOUDFLARE_ACCOUNT_ID"), os.environ.get("CLOUDFLARE_API_TOKEN")
+    if not (acct and token):
+        return None
+    for model in CF_MODELS:
+        try:
+            r = requests.post(
+                f"https://api.cloudflare.com/client/v4/accounts/{acct}/ai/run/{model}",
+                headers={"Authorization": f"Bearer {token}"},
+                json={"messages": [{"role": "system", "content": "Reply with valid JSON only."},
+                                   {"role": "user", "content": prompt}],
+                      "temperature": temperature, "max_tokens": 1500},
+                timeout=120,
+            )
+            if not r.ok:
+                print(f"[script] cloudflare {model} HTTP {r.status_code}: {r.text[:300]}")
+                continue
+            out = r.json()["result"]["response"]
+            if isinstance(out, dict):
+                return out
+            m = re.search(r"\{.*\}", out, re.S)
+            return json.loads(m.group(0) if m else out)
+        except Exception as e:
+            print(f"[script] cloudflare {model}: {e}")
+    return None
 
 
 PICK = """You pick ONE story for a 30-second viral AI/tech news reel for a general audience in India and worldwide.
