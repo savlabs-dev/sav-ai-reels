@@ -12,6 +12,17 @@ import requests
 
 MODELS = [m for m in [os.environ.get("GEMINI_MODEL"), "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-flash-lite-latest"] if m]
 SERIES = os.environ.get("SERIES_NAME", "Daily AI Drop")
+LANGUAGE = os.environ.get("LANGUAGE", "en")
+LANG_RULES = {
+    "en": ("", (52, 90), "60-72"),
+    "te": ("""LANGUAGE: write every spoken "text" field (hook, details, comment_prompt, cta) and hook_options in natural,
+conversational spoken TELUGU in Telugu script (తెలుగు లిపి), the way a young Hyderabad/Vijayawada creator talks.
+Keep everyday tech words in English letters as people actually say them (AI, ChatGPT, Google, phone, app, update,
+robot, chip). Write numbers as spoken Telugu words. "highlight" words must be copied exactly from the Telugu text.
+Keep on_screen, image_prompts and broll in ENGLISH (on_screen in short English caps). title: Telugu + English mix.
+hashtags: mix English and Telugu (#AI #TeluguTech #AINews ...).
+""", (35, 80), "45-60"),
+}
 
 PROMPT = """You write scripts for a viral YouTube Shorts / Instagram Reels series called "{series}".
 It explains the day's top AI/tech news to a general audience in 25-30 seconds.
@@ -203,7 +214,11 @@ def write_script(story, recent=None, api_key=None):
     recent = recent or []
     style = random.Random(story.get("headline", "")).choice(HOOK_STYLES)
     rec = "\n".join(f"- {r}" for r in recent[-12:]) or "- (none yet)"
+    lang_rule, _, target = LANG_RULES.get(LANGUAGE, LANG_RULES["en"])
     prompt = PROMPT.format(series=SERIES, articles=_articles_text(story), hook_style=style, recent=rec)
+    prompt = prompt.replace("Total voiceover 60-72 words", f"Total voiceover {target} words")
+    if lang_rule:
+        prompt = lang_rule + "\n" + prompt
     last = None
     for attempt in range(3):
         script = gemini_json(prompt, temperature=0.9, api_key=api_key)
@@ -225,8 +240,9 @@ def _check(sc):
     if not isinstance(det, list) or len(det) < 2 or not all(isinstance(d, dict) and d.get("text") for d in det):
         return "missing details"
     words = sum(len(str(p.get("text", "")).split()) for p in [sc["hook"], *det, sc["comment_prompt"], sc["cta"]])
-    if words < 52 or words > 90:
-        return f"{words} words (need about 60-72)"
+    lo, hi = LANG_RULES.get(LANGUAGE, LANG_RULES["en"])[1]
+    if words < lo or words > hi:
+        return f"{words} words (need {lo}-{hi})"
     for part in [sc["hook"], *det, sc["comment_prompt"], sc["cta"]]:
         part.setdefault("on_screen", "")
         part.setdefault("highlight", [])

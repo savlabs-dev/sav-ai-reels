@@ -69,6 +69,7 @@ jobs:
           FONT: Inter Display
           SERIES_NAME: ${{ vars.SERIES_NAME || 'Daily AI Drop' }}
           STYLE: ${{ vars.STYLE || 'noir' }}
+          LANGUAGE: ${{ vars.LANGUAGE || 'te' }}
           THEME: ${{ vars.THEME || 'dark' }}
           SCRIPT_FILE: ${{ github.event.inputs.script }}
         run: |

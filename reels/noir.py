@@ -15,7 +15,7 @@ import re
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from .paper import (F, card_from_photo, clamp01, ease_out_back, ease_out_cubic, paste_c, voice_levels)
+from .paper import (F, FX, card_from_photo, clamp01, ease_out_back, ease_out_cubic, paste_c, voice_levels)
 
 W, H, FPS = 1080, 1920, 30
 BG = (4, 5, 7)
@@ -240,7 +240,8 @@ class Noir:
         if "hook_layout" not in self.cache:
             words = [w for w, _, _ in seg["words"]] or seg["text"].split()
             hl = {h.lower().strip(".,!?") for h in seg.get("highlight", [])}
-            f = F("black", 150 if len(" ".join(words)) < 34 else 124 if len(" ".join(words)) < 52 else 104)
+            joined = " ".join(words)
+            f = FX("black", 150 if len(joined) < 34 else 124 if len(joined) < 52 else 104, joined)
             lines, cur, cw = [], [], 0
             for i, w in enumerate(words):
                 ww = f.getlength(w.upper() + " ")
@@ -295,9 +296,9 @@ class Noir:
             return
         key = ("title", text)
         if key not in self.cache:
-            f = F("black", 92)
+            f = FX("black", 92, text)
             while f.getlength(text) > 920 and f.size > 50:
-                f = F("black", f.size - 6)
+                f = FX("black", f.size - 6, text)
             m = NUM.search(text)
             img = Image.new("RGBA", (1000, f.size + 40), (0, 0, 0, 0))
             d = ImageDraw.Draw(img)
@@ -320,7 +321,7 @@ class Noir:
         wi = max(i for i, w in enumerate(words) if w[1] <= t + 0.05)
         chunk = next(c for c in seg["_chunks"] if wi in c)
         text = " ".join(words[i][0].strip() for i in chunk if i <= wi)
-        f = F("sansb", 58)
+        f = FX("sansb", 58, text)
         tw = f.getlength(text)
         tag = _rr(int(tw + 44), 92, 12, (0, 0, 0, 235))
         ImageDraw.Draw(tag).text((22, 66), text, font=f, fill=WHITE, anchor="ls")
@@ -343,7 +344,7 @@ class Noir:
             # mini side stat chip
             if lt > 0.6 and seg.get("highlight"):
                 chip_t = (seg["highlight"][0] if seg["highlight"] else "").upper()
-                f = F("mono", 28)
+                f = FX("mono", 28, chip_t)
                 chip = _rr(int(f.getlength(chip_t)) + 70, 64, 32, PANEL + (240,), outline=CYAN, width=2)
                 d = ImageDraw.Draw(chip)
                 d.ellipse((20, 26, 32, 38), fill=CYAN)

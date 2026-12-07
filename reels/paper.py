@@ -52,8 +52,22 @@ KICKERS = {"hook": ["the hook"], "detail": ["what happened", "why it matters", "
 @functools.lru_cache(None)
 def F(name, size):
     files = {"head": "Anton-Regular.ttf", "serif": "InstrumentSerif-Italic.ttf", "sans": "InterDisplay-Medium.otf",
-             "sansb": "InterDisplay-SemiBold.otf", "black": "InterDisplay-Black.otf", "mono": "JetBrainsMono-Medium.ttf"}
-    return ImageFont.truetype(os.path.join(FONTS, files[name]), size)
+             "sansb": "InterDisplay-SemiBold.otf", "black": "InterDisplay-Black.otf", "mono": "JetBrainsMono-Medium.ttf",
+             "te": "NotoSansTelugu.ttf", "teb": "NotoSansTelugu.ttf"}
+    f = ImageFont.truetype(os.path.join(FONTS, files[name]), size)
+    if name in ("te", "teb"):
+        f.set_variation_by_name("SemiBold" if name == "te" else "Black")
+    return f
+
+
+TELUGU = re.compile(r"[\u0C00-\u0C7F]")
+
+
+def FX(name, size, text):
+    """Pick a Telugu font automatically when the text contains Telugu letters."""
+    if TELUGU.search(text or ""):
+        return F("teb" if name in ("black", "head") else "te", size)
+    return F(name, size)
 
 
 def clamp01(x):

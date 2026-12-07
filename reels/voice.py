@@ -10,7 +10,8 @@ import numpy as np
 
 SR = 24000
 VOICE = os.environ.get("KOKORO_VOICE", "af_heart")
-EDGE_VOICE = os.environ.get("EDGE_VOICE", "en-US-AndrewMultilingualNeural")
+LANGUAGE = os.environ.get("LANGUAGE", "en")
+EDGE_VOICE = os.environ.get("EDGE_VOICE") or {"te": "te-IN-MohanNeural"}.get(LANGUAGE, "en-US-AndrewMultilingualNeural")
 EDGE_RATE = os.environ.get("EDGE_RATE", "+6%")
 SPEED = float(os.environ.get("KOKORO_SPEED", "1.0"))
 GAP = 0.18  # short pause between parts, in seconds
@@ -135,7 +136,7 @@ def _even_timing(text, start, dur):
 
 def synthesize(segments, out_wav, engine=None):
     engine = engine or os.environ.get("TTS_ENGINE", "edge")
-    if os.environ.get("VOICE_SAMPLE") and os.environ.get("CLONE_PY") and engine != "silent":
+    if os.environ.get("VOICE_SAMPLE") and os.environ.get("CLONE_PY") and engine != "silent" and LANGUAGE == "en":
         try:
             results = clone_all([seg["text"] for seg in segments])
             print("[voice] using Adi's cloned voice")
@@ -163,6 +164,8 @@ def synthesize(segments, out_wav, engine=None):
         if results is None:
             break
     if results is None:  # keep one consistent voice
+        if LANGUAGE != "en":
+            raise RuntimeError("Telugu voice unavailable right now (Microsoft voice failed 4 times)")
         results = [_kokoro(seg["text"]) for seg in segments]
     pieces, t = [], 0.0
     for seg, (audio, words) in zip(segments, results):
