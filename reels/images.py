@@ -5,7 +5,6 @@ well inside it. Falls back to Pexels photos when Cloudflare is not set up.
 """
 import base64
 import os
-import random
 
 import requests
 
@@ -25,10 +24,12 @@ def cloudflare_image(prompt, out_path):
         r = requests.post(
             f"https://api.cloudflare.com/client/v4/accounts/{acct}/ai/run/{MODEL}",
             headers={"Authorization": f"Bearer {token}"},
-            json={"prompt": f"{prompt}. {STYLE}", "steps": 6, "seed": random.randint(1, 10**9)},
+            json={"prompt": f"{prompt}. {STYLE}"[:2000], "steps": 6},
             timeout=120,
         )
-        r.raise_for_status()
+        if not r.ok:
+            print(f"[images] cloudflare HTTP {r.status_code}: {r.text[:300]}")
+            return None
         img = r.json()["result"]["image"]
         with open(out_path, "wb") as f:
             f.write(base64.b64decode(img))

@@ -58,6 +58,7 @@ jobs:
           fi
 
       - name: Save the reel (download from this run's page)
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: reel

@@ -64,7 +64,7 @@ def gemini_json(prompt, temperature=0.7, api_key=None):
     last = None
     for model in MODELS:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-        for attempt in range(4):
+        for attempt in range(2):
             try:
                 r = requests.post(url, json=body, headers={"x-goog-api-key": api_key}, timeout=120)
                 if r.status_code in (429, 500, 502, 503, 504):

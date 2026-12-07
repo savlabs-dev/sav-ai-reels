@@ -24,7 +24,12 @@ def send_telegram(video_path, script):
         r = requests.post(f"{base}/sendVideo", data={"chat_id": chat, "caption": "Today's reel is ready 👇",
                                                     "supports_streaming": "true"},
                           files={"video": f}, timeout=300)
-    r.raise_for_status()
-    requests.post(f"{base}/sendMessage", data={"chat_id": chat, "text": _post_text(script)[:4000],
-                                               "disable_web_page_preview": "true"}, timeout=60).raise_for_status()
+    if not r.ok:
+        print(f"[notify] Telegram sendVideo failed HTTP {r.status_code}: {r.text[:300]}")
+        return False
+    m = requests.post(f"{base}/sendMessage", data={"chat_id": chat, "text": _post_text(script)[:4000],
+                                                   "disable_web_page_preview": "true"}, timeout=60)
+    if not m.ok:
+        print(f"[notify] Telegram sendMessage failed HTTP {m.status_code}: {m.text[:300]}")
+    print("[notify] sent to Telegram")
     return True
