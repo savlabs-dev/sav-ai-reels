@@ -71,7 +71,8 @@ def main():
     mp4 = os.path.join(out_dir, f"reel_{day}.mp4")
     music = os.path.join(ROOT, "assets", "music.mp3")
     style = os.environ.get("STYLE", "noir")
-    if style in ("paper", "noir"):
+    if style in ("paper", "noir", "headline"):
+        segs[0]["banner"] = s.get("banner") or s.get("title", "")
         pics = images.for_segments(segs, work, pexels_fallback=visuals.pexels_photo)
         total = render.render_paper(segs, wav, mp4, work, sources=s["sources"], music=music, photos=pics, style=style)
     else:  # "neon": stock video backgrounds + glowing overlay

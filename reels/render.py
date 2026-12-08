@@ -101,7 +101,8 @@ def render_paper(segments, voice_wav, out_mp4, workdir, sources=(), music=None, 
            "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-tune", "animation", "-pix_fmt", "yuv420p",
            "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", out_mp4]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-    cls = noir.Noir if style == "noir" else paper.Paper
+    from . import headline
+    cls = {"noir": noir.Noir, "headline": headline.Headline}.get(style, paper.Paper)
     pp = cls(segments, total, list(sources), voice_wav=voice_wav, photos=photos)
     try:
         overlay.stream(pp, total, proc.stdin)

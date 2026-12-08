@@ -1,0 +1,85 @@
+{
+ "banner": "Kawasaki is testing a robot that looks after the elderly",
+ "hook": {
+  "text": "A robot just started looking after grandparents in Japan.",
+  "on_screen": "ROBOT CAREGIVER",
+  "highlight": [
+   "robot",
+   "grandparents"
+  ],
+  "image_prompts": [
+   "a friendly white humanoid robot gently holding the arm of a smiling elderly Japanese woman walking down a bright care home corridor",
+   "close-up of a cute white robot face with glowing eyes greeting an elderly man, warm light"
+  ],
+  "broll": ""
+ },
+ "details": [
+  {
+   "text": "Kawasaki is testing a robot called Home LEO at a care home in Kobe, for five days.",
+   "on_screen": "5-DAY TRIAL",
+   "highlight": [
+    "Home",
+    "LEO"
+   ],
+   "image_prompts": [
+    "a white humanoid robot standing in a cosy Japanese care home lounge with elderly residents watching curiously",
+    "a robot and a nurse side by side in a bright care facility hallway"
+   ],
+   "broll": ""
+  },
+  {
+   "text": "It chats with residents, helps them walk, and keeps a record of their day.",
+   "on_screen": "TALKS · WALKS · TRACKS",
+   "highlight": [
+    "walk"
+   ],
+   "image_prompts": [
+    "an elderly man laughing while chatting with a friendly robot at a table with green tea",
+    "a robot steadying an elderly woman as she walks with a cane, supportive and gentle"
+   ],
+   "broll": ""
+  },
+  {
+   "text": "Catch? It's not for sale yet. Kawasaki wants it in homes by twenty twenty-eight.",
+   "on_screen": "LAUNCH: 2028",
+   "highlight": [
+    "twenty",
+    "twenty-eight."
+   ],
+   "image_prompts": [
+    "a friendly robot waiting in a cosy family living room at night, future concept, soft glow",
+    "a family welcoming a helper robot through the front door of their home"
+   ],
+   "broll": ""
+  }
+ ],
+ "comment_prompt": {
+  "text": "Would you trust a robot to look after your grandparents? YES or NO.",
+  "on_screen": "YES OR NO?",
+  "highlight": [
+   "YES",
+   "NO."
+  ],
+  "image_prompts": [],
+  "broll": ""
+ },
+ "cta": {
+  "text": "Follow for the AI news that actually matters.",
+  "on_screen": "FOLLOW",
+  "highlight": [],
+  "image_prompts": [],
+  "broll": ""
+ },
+ "title": "This robot looks after grandparents 🤖 #AI #Shorts",
+ "description": "SAMPLE: new headline style in Adi's voice.\nSource: IBTimes (via The Neuron, Dec 8 2026)",
+ "hashtags": [
+  "#AI",
+  "#Robots",
+  "#Japan",
+  "#AINews",
+  "#Shorts"
+ ],
+ "sources": [
+  "IBTimes"
+ ]
+}

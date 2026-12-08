@@ -10,6 +10,14 @@ on:
         description: "Optional: path to a hand-written script JSON (e.g. samples/2026-12-04_black_friday_agents.json)"
         required: false
         default: ""
+      language:
+        description: "Optional: en or te (leave empty for the usual setting)"
+        required: false
+        default: ""
+      style:
+        description: "Optional: noir, headline or paper (leave empty for the usual setting)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -69,8 +77,8 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           FONT: Inter Display
           SERIES_NAME: ${{ vars.SERIES_NAME || 'Daily AI Drop' }}
-          STYLE: ${{ vars.STYLE || 'noir' }}
-          LANGUAGE: ${{ vars.LANGUAGE || 'te' }}
+          STYLE: ${{ github.event.inputs.style || vars.STYLE || 'noir' }}
+          LANGUAGE: ${{ github.event.inputs.language || vars.LANGUAGE || 'te' }}
           THEME: ${{ vars.THEME || 'dark' }}
           SCRIPT_FILE: ${{ github.event.inputs.script }}
         run: |

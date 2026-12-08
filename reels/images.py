@@ -5,6 +5,8 @@ well inside it. Falls back to Pexels photos when Cloudflare is not set up.
 """
 import base64
 import os
+import time
+import urllib.parse
 
 import requests
 
@@ -39,6 +41,37 @@ def cloudflare_image(prompt, out_path):
         return None
 
 
+def pollinations_image(prompt, out_path):
+    """Backup when Cloudflare's free daily allowance is used up: Pollinations (free, no key, FLUX)."""
+    url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(f"{prompt}. {STYLE}"[:900])
+           + "?width=768&height=1344&nologo=true&model=flux&seed=" + str(abs(hash(prompt)) % 100000))
+    for attempt in range(3):
+        try:
+            r = requests.get(url, timeout=120)
+            if r.ok and r.headers.get("content-type", "").startswith("image"):
+                with open(out_path, "wb") as f:
+                    f.write(r.content)
+                return out_path
+            print(f"[images] pollinations HTTP {r.status_code}")
+        except Exception as e:
+            print(f"[images] pollinations failed: {e}")
+        time.sleep(8 * (attempt + 1))
+    return None
+
+
+_cf_dead = False
+
+
+def any_image(prompt, out_path):
+    global _cf_dead
+    if not _cf_dead:
+        got = cloudflare_image(prompt, out_path)
+        if got:
+            return got
+        _cf_dead = True  # don't hammer Cloudflare once it says no for today
+    return pollinations_image(prompt, out_path)
+
+
 def for_segments(segments, workdir, pexels_fallback=None):
     """Returns {segment index: [image paths]}. Hook + details get up to 2 images each."""
     out = {}
@@ -48,7 +81,7 @@ def for_segments(segments, workdir, pexels_fallback=None):
         prompts = seg.get("image_prompts") or ([seg["image_prompt"]] if seg.get("image_prompt") else [])
         paths = []
         for j, p in enumerate(prompts[:2]):
-            got = cloudflare_image(p, os.path.join(workdir, f"img_{i}_{j}.jpg"))
+            got = any_image(p, os.path.join(workdir, f"img_{i}_{j}.jpg"))
             if got:
                 paths.append(got)
         if not paths and pexels_fallback:
