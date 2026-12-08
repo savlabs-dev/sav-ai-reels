@@ -12,7 +12,7 @@ SR = 24000
 VOICE = os.environ.get("KOKORO_VOICE", "af_heart")
 LANGUAGE = os.environ.get("LANGUAGE", "en")
 EDGE_VOICE = os.environ.get("EDGE_VOICE") or {"te": "te-IN-MohanNeural"}.get(LANGUAGE, "en-US-AndrewMultilingualNeural")
-EDGE_RATE = os.environ.get("EDGE_RATE", "+6%")
+EDGE_RATE = os.environ.get("EDGE_RATE", "+14%" if os.environ.get("LANGUAGE", "en") == "te" else "+6%")
 SPEED = float(os.environ.get("KOKORO_SPEED", "1.0"))
 GAP = 0.18  # short pause between parts, in seconds
 

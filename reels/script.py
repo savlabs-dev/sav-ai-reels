@@ -21,7 +21,7 @@ Keep everyday tech words in English letters as people actually say them (AI, Cha
 robot, chip). Write numbers as spoken Telugu words. "highlight" words must be copied exactly from the Telugu text.
 Keep on_screen, image_prompts and broll in ENGLISH (on_screen in short English caps). title: Telugu + English mix.
 hashtags: mix English and Telugu (#AI #TeluguTech #AINews ...).
-""", (35, 62), "45-60"),
+""", (35, 72), "48-58"),
 }
 
 PROMPT = """You write scripts for a viral YouTube Shorts / Instagram Reels series called "{series}".
