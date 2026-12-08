@@ -37,6 +37,9 @@ def main():
     work = os.path.join(out_dir, "work")
     os.makedirs(work, exist_ok=True)
     history = load_history()
+    if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and any(h.get("date") == day for h in history):
+        print(f"[skip] a reel for {day} was already made today (manual run); nothing to do.")
+        return
 
     if args.script:
         with open(args.script) as f:
