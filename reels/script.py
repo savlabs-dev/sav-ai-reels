@@ -171,6 +171,7 @@ product or person (ChatGPT, Google, Apple, Samsung, Meta, Elon Musk, Tesla...), 
 funny or weird, or a change to jobs, money, phones or social media.
 Avoid: government policy and regulation, security/cryptography, lawsuits, stock market and investing pieces,
 earnings, conferences, press releases, small-company PR, and anything you'd need background to understand.
+NEVER pick tragedies, violence, deaths, crime, or personal scandals (affairs, lawsuits), even if they would spread.
 
 Candidates:
 {cands}

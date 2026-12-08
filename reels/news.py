@@ -81,11 +81,15 @@ FINANCE = re.compile(r"nasdaq|tradingview|barron|benzinga|motley|yahoo finance|i
                      r"marketbeat|zacks|stocktwits|marketwatch|insidermonkey|gurufocus", re.I)
 STOCKY = re.compile(r"\b(stock|shares|price target|buy now|prediction:|dividend|portfolio|valuation|earnings call)\b", re.I)
 
+# Tragedies, violence and personal scandals: never turned into a hype reel.
+DARK = re.compile(r"\b(shoot\w*|shooter|killed|kills?|deaths?|dead|died|suicid\w*|murder\w*|terror\w*|attack\w*|"
+                  r"abuse\w*|assault\w*|rape|massacre|bomb\w*|war|affairs?|sex\w*|lawsuits?|sued|sues|arrest\w*)\b", re.I)
+
 
 def cluster(items, min_overlap=0.3):
     """Group headlines about the same event (simple word overlap)."""
     clusters = []
-    items = [i for i in items if not FINANCE.search(i["outlet"]) and not STOCKY.search(i["title"])]
+    items = [i for i in items if not FINANCE.search(i["outlet"]) and not STOCKY.search(i["title"]) and not DARK.search(i["title"])]
     for it in items:
         for c in clusters:
             inter = len(it["words"] & c["words"])
