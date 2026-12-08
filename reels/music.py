@@ -36,7 +36,7 @@ def _lowpass(x, cutoff):
     return y
 
 
-def generate(duration, seed=None, bpm=96):
+def generate(duration, seed=None, bpm=112, drop=None):
     rng = random.Random(seed)
     prog = rng.choice(PROGRESSIONS)
     n = int(SR * (duration + 1))
@@ -70,15 +70,22 @@ def generate(duration, seed=None, bpm=96):
             break
         tt = np.arange(L) / SR
         out[s:s + L] += np.sin(2 * np.pi * _hz(note) * tt) * np.exp(-tt * 14) * 0.07
-    # sub kick on 1 and 3, hats on off-beats
+    # kick, claps on 2 and 4, hats on off-beats
     for k in range(int(duration / beat)):
         s = int(k * beat * SR)
-        if k % 2 == 0:
+        live = drop is None or k * beat >= drop
+        if k % 4 == 0 or live:  # sparse before the drop, four-on-the-floor after
             L = int(0.35 * SR)
             if s + L < n:
                 tt = np.arange(L) / SR
                 f = 55 + 70 * np.exp(-tt * 30)
                 out[s:s + L] += np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-tt * 9) * 0.35
+        if live and k % 2 == 1:  # clap on 2 and 4 once the beat drops
+            L = int(0.12 * SR)
+            if s + L < n:
+                noise = np.random.default_rng(1000 + k).standard_normal(L)
+                bp = noise - _lowpass(noise, 900)
+                out[s:s + L] += _lowpass(bp, 5000) * np.exp(-np.arange(L) / SR * 32) * 0.16
         hs = s + int(beat / 2 * SR)
         L = int(0.05 * SR)
         if hs + L < n:
@@ -91,11 +98,11 @@ def generate(duration, seed=None, bpm=96):
     return out / (np.abs(out).max() or 1) * 0.8
 
 
-def track(duration, path, seed=None):
+def track(duration, path, seed=None, drop=None):
     files = sorted(glob.glob(os.path.join(ROOT, "*.mp3")) + glob.glob(os.path.join(ROOT, "*.wav")))
     if files:
         return random.Random(seed).choice(files)
-    x = generate(duration, seed)
+    x = generate(duration, seed, drop=drop)
     st = np.stack([x, np.roll(x, int(0.012 * SR))], 1)  # tiny stereo widening
     with wave.open(path, "wb") as w:
         w.setnchannels(2)

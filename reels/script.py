@@ -21,6 +21,25 @@ Keep everyday tech words in English letters as people actually say them (AI, Cha
 robot, chip). Write numbers as spoken Telugu words. "highlight" words must be copied exactly from the Telugu text.
 Keep on_screen, image_prompts and broll in ENGLISH (on_screen in short English caps). title: Telugu + English mix.
 hashtags: mix English and Telugu (#AI #TeluguTech #AINews ...).
+
+TELUGU STYLE (very important):
+- Sound like a friend on a voice note, NOT a news reader. Avoid bookish words (ప్రకటించింది, వెల్లడించింది,
+  తెలియజేసింది, నిర్ణయించింది); use spoken ones (చెప్పింది, బయటపెట్టింది, లాంచ్ చేసింది, తెచ్చింది).
+- One idea per sentence, max about 10 words each. Spoken connectors are welcome: "అసలు", "కానీ ఇక్కడే ట్విస్ట్",
+  "ఇంకో విషయం", "ఊహించండి", "సింపుల్ గా చెప్పాలంటే".
+- hook: max 9 words. Name one specific thing (an app, company, gadget or number) and open a question that only
+  detail 3 answers. It must work as the very first 2 seconds with the sound OFF too.
+- Detail 3 must close the hook's curiosity gap AND end on what it means for the viewer.
+- comment_prompt: a two-option question answerable in ONE word (e.g. "... YES ఆ NO? కామెంట్ లో చెప్పండి.").
+- cta: under 8 words, never starts with "ఇలాంటి", never "డైలీ AI updates కోసం ఫాలో చేయండి"; give a reason to follow.
+
+TELUGU EXAMPLE (different story, copy the tone, NOT the words):
+hook: "మీ next job interview ఒక robot తీసుకోవచ్చు!"
+details: ["ఒక కంపెనీ వేల మంది first round interviews ని పూర్తిగా AI తోనే చేయించింది.",
+          "కానీ ఇక్కడే ట్విస్ట్. చాలామందికి తాము మనిషితో మాట్లాడట్లేదని కూడా తెలీదు.",
+          "ఇది వర్కౌట్ అయితే, మీ next interview లో అవతల ఉండేది AI నే."]
+comment_prompt: "AI interview కి మీరు రెడీనా? YES ఆ NO, కామెంట్ చేయండి."
+cta: "రోజూ ఒక AI షాక్ కావాలంటే ఫాలో అవ్వండి."
 """, (35, 72), "48-58"),
 }
 

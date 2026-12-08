@@ -68,24 +68,30 @@ def render(segments, voice_wav, out_mp4, workdir, sources=(), music=None, has_st
     return total
 
 
+# Clear, present voice: cut rumble and mud, lift presence and air, then even out the level.
+VOICE_CHAIN = ("highpass=f=85,equalizer=f=280:t=q:w=1.2:g=-2.5,equalizer=f=3400:t=q:w=1.0:g=3.5,"
+               "equalizer=f=9500:t=q:w=1.0:g=1.5,acompressor=threshold=0.08:ratio=4:attack=3:release=90:makeup=2.5")
+
+
 def render_paper(segments, voice_wav, out_mp4, workdir, sources=(), music=None, photos=None, style="paper"):
     """Paper / noir styles: every frame is drawn in Python, no background video.
     Music: your own file if given, otherwise an original generated bed that ducks under the voice."""
     total = segments[-1]["end"] + TAIL
     fx = sfx.track(segments, total, os.path.join(workdir, "sfx.wav"))
     if not (music and os.path.exists(music)):
-        music = music_mod.track(total, os.path.join(workdir, "music.wav"), seed=segments[0]["text"]) \
+        music = music_mod.track(total, os.path.join(workdir, "music.wav"), seed=segments[0]["text"],
+                            drop=segments[1]["start"] if len(segments) > 1 else None) \
             if os.environ.get("MUSIC", "on") != "off" else None
     inputs = ["-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
               "-i", voice_wav, "-i", fx]
     sfx_vol = 0.5
-    audio = (f"[1:a]apad,acompressor=threshold=0.1:ratio=3:attack=5:release=120:makeup=2,"
+    audio = (f"[1:a]apad,{VOICE_CHAIN},"
              f"asplit=2[v][key];[2:a]volume={sfx_vol}[x];")
     if music:
         inputs += ["-stream_loop", "-1", "-i", music]
-        vol = os.environ.get("MUSIC_VOLUME", "0.22")
+        vol = os.environ.get("MUSIC_VOLUME", "0.26")
         audio += (f"[3:a]aformat=channel_layouts=mono,volume={vol},afade=t=out:st={total - 1.5:.2f}:d=1.5[m0];"
-                  "[m0][key]sidechaincompress=threshold=0.03:ratio=6:attack=15:release=350[m];"
+                  "[m0][key]sidechaincompress=threshold=0.03:ratio=7:attack=10:release=260[m];"
                   "[v][x][m]amix=inputs=3:duration=first:normalize=0,loudnorm=I=-13:TP=-1.2:LRA=9,aresample=48000[a]")
     else:
         audio += "[key]anullsink;[v][x]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-13:TP=-1.2:LRA=9,aresample=48000[a]"

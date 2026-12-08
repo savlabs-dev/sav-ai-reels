@@ -73,7 +73,18 @@ def track(segments, total, path):
         j = min(len(buf), i + len(sound))
         buf[i:j] += sound[: j - i]
 
+    tick = pop() * 0.45
+    thud = impact()[: int(0.25 * SR)] * 0.35
     for k, seg in enumerate(segments):
+        words = seg.get("words") or []
+        if seg["kind"] == "hook":  # a soft thud as each hook word slams on screen
+            for wd in words[1:8]:
+                put(thud, wd[1])
+        else:  # a light tick when a highlighted word is spoken (it pops on screen too)
+            hl = {h.lower().strip(".,!?") for h in seg.get("highlight", [])}
+            for wd in words:
+                if wd[0].lower().strip(".,!?") in hl:
+                    put(tick, wd[1])
         if k > 0:
             put(w, seg["start"] - 0.2)
         if seg["kind"] == "hook":

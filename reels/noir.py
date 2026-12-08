@@ -15,7 +15,7 @@ import re
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from .paper import (F, FX, card_from_photo, clamp01, ease_out_back, ease_out_cubic, paste_c, voice_levels)
+from .paper import (F, FX, TELUGU, card_from_photo, clamp01, ease_out_back, ease_out_cubic, paste_c, voice_levels)
 
 W, H, FPS = 1080, 1920, 30
 BG = (4, 5, 7)
@@ -67,6 +67,39 @@ def _glow(img, color=CYAN, radius=18, strength=0.8):
 
 # ---------------- widgets ----------------
 
+def _no_photo_screen(sw, sh, label, lt):
+    """When no picture is available: a glowing animated screen with the key words, never an empty grey box."""
+    yy = np.linspace(0, 1, sh)[:, None]
+    base = np.zeros((sh, sw, 4), np.uint8)
+    base[..., 0] = (6 + 10 * (1 - yy)).astype(np.uint8)
+    base[..., 1] = (20 + 40 * (1 - yy)).astype(np.uint8)
+    base[..., 2] = (30 + 60 * (1 - yy)).astype(np.uint8)
+    base[..., 3] = 255
+    screen = Image.fromarray(base, "RGBA")
+    d = ImageDraw.Draw(screen)
+    cx, cy = sw / 2, sh * 0.42
+    for i in range(4):  # pulsing rings
+        r = ((lt * 140 + i * 110) % 440) + 40
+        a = int(120 * (1 - (r - 40) / 440))
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=CYAN + (a,), width=3)
+    text = (label or "").upper()
+    if text:
+        words, lines, cur = text.split(), [], ""
+        f = FX("black", 84, text)
+        for w in words:
+            if cur and f.getlength(cur + " " + w) > sw - 70:
+                lines.append(cur)
+                cur = w
+            else:
+                cur = (cur + " " + w).strip()
+        lines.append(cur)
+        k = ease_out_back(lt / 0.4, 1.4)
+        for j, ln in enumerate(lines[:3]):
+            y = cy + (j - (len(lines[:3]) - 1) / 2) * f.size * 1.08 + (1 - k) * 40
+            d.text((cx, y), ln, font=f, fill=WHITE + (255,) if j else CYAN + (255,), anchor="mm")
+    return screen
+
+
 def phone(photo, zoom, label, lt):
     """Generic vertical-video phone mockup (no real app branding)."""
     w, h = 520, 1040
@@ -81,7 +114,7 @@ def phone(photo, zoom, label, lt):
         x0, y0 = (ph.width - cw) // 2, (ph.height - ch) // 2
         screen = ph.crop((x0, y0, x0 + cw, y0 + ch)).resize((sw, sh), Image.BILINEAR).convert("RGBA")
     else:
-        screen = Image.new("RGBA", (sw, sh), (20, 22, 28, 255))
+        screen = _no_photo_screen(sw, sh, label, lt)
     # darken bottom for UI legibility
     grad = Image.new("L", (1, sh))
     for y in range(sh):
@@ -222,6 +255,8 @@ class Noir:
             else:
                 s["_widget"] = s["kind"]
             s["_chunks"] = self._chunks(s["words"])
+            hl = {h.lower().strip(".,!?") for h in s.get("highlight", [])}
+            s["_hot"] = [w[1] for w in s["words"] if w[0].lower().strip(".,!?") in hl]
 
     @staticmethod
     def _chunks(words, n=3):
@@ -315,17 +350,41 @@ class Noir:
         paste_c(fr, self.cache[key], W / 2, 250 + (1 - k) * 30, a=k)
 
     def _captions(self, fr, seg, t):
+        """Karaoke captions: the whole phrase in bold white with a black outline, the spoken word pops in cyan."""
         words = seg["words"]
         if not words or t < words[0][1] - 0.05:
             return
         wi = max(i for i, w in enumerate(words) if w[1] <= t + 0.05)
-        chunk = next(c for c in seg["_chunks"] if wi in c)
-        text = " ".join(words[i][0].strip() for i in chunk if i <= wi)
-        f = FX("sansb", 58, text)
-        tw = f.getlength(text)
-        tag = _rr(int(tw + 44), 92, 12, (0, 0, 0, 235))
-        ImageDraw.Draw(tag).text((22, 66), text, font=f, fill=WHITE, anchor="ls")
-        paste_c(fr, tag, W / 2, 1600)
+        ci, chunk = next((n, c) for n, c in enumerate(seg["_chunks"]) if wi in c)
+        key = ("cap", id(seg), ci)
+        if key not in self.cache:
+            text = " ".join(words[i][0].strip() for i in chunk)
+            f = FX("black", 76, text)
+            while f.getlength(text) > 960 and f.size > 48:
+                f = FX("black", f.size - 6, text)
+            items, x = [], 0.0
+            for i in chunk:
+                w = words[i][0].strip().upper()
+                ww = f.getlength(w)
+                imgs = []
+                for col in (WHITE, CYAN):
+                    im = Image.new("RGBA", (int(ww) + 30, int(f.size * 1.5)), (0, 0, 0, 0))
+                    ImageDraw.Draw(im).text((15, f.size * 1.1), w, font=f, fill=col, anchor="ls",
+                                            stroke_width=7, stroke_fill=(0, 0, 0))
+                    imgs.append(im)
+                items.append((i, imgs, x + ww / 2))
+                x += ww + f.getlength(" ") + 26  # room for the outline and the pop
+            self.cache[key] = (items, x - f.getlength(" ") - 26)
+        items, tw = self.cache[key]
+        x0 = W / 2 - tw / 2
+        first = words[chunk[0]][1]
+        rise = ease_out_cubic((t - first + 0.05) / 0.18)
+        for i, (white, cyan), cx in items:
+            on = i == wi
+            k = clamp01((t - words[i][1] + 0.05) / 0.12)
+            sc = 1.0 if i > wi else (1.0 + 0.14 * (1 - k)) * (1.06 if on else 1.0)
+            paste_c(fr, cyan if on else white, x0 + cx, 1585 + (1 - rise) * 24, s=sc,
+                    a=rise * (1.0 if i <= wi else 0.6))
 
     def _widget(self, fr, seg, lt, dur, idx):
         kind = seg["_widget"]
@@ -353,7 +412,8 @@ class Noir:
                 paste_c(fr, chip, W - 60 - chip.width / 2 - (1 - kk) * 60, 560, a=clamp01((lt - 0.6) * 4) * a)
         elif kind == "code":
             lines = [("// " + SERIES.lower() + " · fact check", True), ("story.meta {", False)]
-            fields = [("headline", seg.get("on_screen", "")), ("keyword", (seg.get("highlight") or [""])[0]),
+            kw = (seg.get("highlight") or [""])[0]
+            fields = [("headline", seg.get("on_screen", "")), ("keyword", "" if TELUGU.search(kw) else kw),
                       ("source", (self.sources or ["multiple outlets"])[0]), ("status", "confirmed")]
             for kname, v in fields:
                 if v:
@@ -407,6 +467,27 @@ class Noir:
                         self.cache[key] = im
                     paste_c(fr, self.cache[key], W / 2, 640 + j * 150 + (1 - kk) * 40, a=kk)
 
+    def _camera(self, fr, seg, t, lt, dur, idx):
+        sc = 1.0 + 0.035 * clamp01(lt / max(dur, 0.1))            # slow push-in
+        if idx > 0:
+            sc += 0.09 * (1 - ease_out_cubic(clamp01(lt / 0.25)))  # punch on every cut
+        for ht in seg.get("_hot", []):                              # punch on key words
+            if 0 <= t - ht < 0.2:
+                sc += 0.04 * (1 - (t - ht) / 0.2)
+        dx = dy = 0.0
+        if seg["kind"] == "hook":                                   # shake as hook words slam in
+            for w in seg["words"][1:8]:
+                if 0 <= t - w[1] < 0.12:
+                    e = 1 - (t - w[1]) / 0.12
+                    dx += math.sin(t * 177) * 9 * e
+                    dy += math.cos(t * 131) * 9 * e
+        if sc < 1.002 and abs(dx) < 0.5 and abs(dy) < 0.5:
+            return fr
+        cw, ch = W / sc, H / sc
+        cx = min(max(W / 2 + dx, cw / 2), W - cw / 2)
+        cy = min(max(H * 0.5 + dy, ch / 2), H - ch / 2)
+        return fr.resize((W, H), Image.BILINEAR, box=(cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2))
+
     def frame(self, t):
         fi = int(t * FPS)
         fr = self.bgs[(fi // 2) % 3].copy()
@@ -414,21 +495,23 @@ class Noir:
         seg = self.segs[idx]
         nxt = self.segs[idx + 1]["start"] if idx + 1 < len(self.segs) else self.total
         lt = t - seg["start"]
-        d = ImageDraw.Draw(fr)
-        d.ellipse((60, 104, 76, 120), fill=CYAN)
-        d.text((92, 112), SERIES.upper(), font=F("mono", 28), fill=WHITE, anchor="lm")
-        d.text((W - 60, 112), datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=5, minutes=30))).strftime("%d %b").upper(),
-               font=F("mono", 28), fill=DIM, anchor="rm")
-        d.rectangle((0, 0, int(W * t / self.total), 5), fill=CYAN)
         if seg["kind"] == "hook":
             self._hook(fr, seg, t, lt)
         else:
             self._title(fr, seg, lt)
             self._widget(fr, seg, lt, nxt - seg["start"], idx)
-            self._captions(fr, seg, t)
+        fr = self._camera(fr, seg, t, lt, nxt - seg["start"], idx)
+        if seg["kind"] != "hook":
+            self._captions(fr, seg, t)  # captions stay rock-steady for reading
+        d = ImageDraw.Draw(fr)
+        d.ellipse((60, 104, 76, 120), fill=CYAN)
+        d.text((92, 112), SERIES.upper(), font=F("mono", 28), fill=WHITE, anchor="lm")
+        d.text((W - 60, 112), datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=5, minutes=30))).strftime("%d %b").upper(),
+               font=F("mono", 28), fill=DIM, anchor="rm")
+        d.rectangle((0, 0, int(W * t / self.total), 8), fill=CYAN)
         if self.sources:
             d.text((W / 2, H - 90), "source: " + ", ".join(self.sources[:2]).lower(), font=F("mono", 24), fill=DIM, anchor="ms")
-        # quick dip-to-black between parts
-        if idx > 0 and lt < 0.12:
-            fr.alpha_composite(Image.new("RGBA", (W, H), (0, 0, 0, int(200 * (1 - lt / 0.12)))))
+        # a white flash frame on each cut (reads as a hard, fast edit)
+        if idx > 0 and lt < 0.07:
+            fr.alpha_composite(Image.new("RGBA", (W, H), (255, 255, 255, int(70 * (1 - lt / 0.07)))))
         return fr

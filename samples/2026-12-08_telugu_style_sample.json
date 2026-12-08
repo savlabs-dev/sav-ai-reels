@@ -1,0 +1,83 @@
+{
+ "hook": {
+  "text": "AI robots షాపింగ్ కి వెళ్ళాయి. రిజల్ట్ చూస్తే షాక్!",
+  "on_screen": "AI WENT SHOPPING",
+  "highlight": [
+   "షాక్"
+  ],
+  "image_prompts": [
+   "cute friendly robots pushing shopping carts through a crowded shopping mall decorated for a Black Friday sale",
+   "a small robot carrying a giant pile of shopping bags looking confused"
+  ],
+  "broll": ""
+ },
+ "details": [
+  {
+   "text": "ఈ Black Friday, యాభై ఐదు శాతం online stores లో AI agents ఆర్డర్లు పెట్టాయి.",
+   "on_screen": "55% OF STORES",
+   "highlight": [
+    "ఆర్డర్లు"
+   ],
+   "image_prompts": [
+    "dozens of little robots entering colourful shop entrances in a shopping street, shoppers watching surprised",
+    "a robot standing at a checkout counter with an almost empty shopping cart"
+   ],
+   "broll": ""
+  },
+  {
+   "text": "కానీ ఇక్కడే ట్విస్ట్. మొత్తం sales లో ఒక్క శాతం కూడా వాటిది కాదు.",
+   "on_screen": "UNDER 1% OF SALES",
+   "highlight": [
+    "ట్విస్ట్"
+   ],
+   "image_prompts": [
+    "a nearly empty shopping cart next to a tiny robot looking sad, big sale signs in the background",
+    "a bar chart made of shopping bags where one bag is tiny"
+   ],
+   "broll": ""
+  },
+  {
+   "text": "ఎందుకంటే డెబ్బై ఆరు శాతం మంది, మా డబ్బు AI చేతికి ఇవ్వం అంటున్నారు.",
+   "on_screen": "76% SAY NO",
+   "highlight": [
+    "డబ్బు"
+   ],
+   "image_prompts": [
+    "a worried shopper hugging their wallet while a robot holds out its hand",
+    "a person shaking their head at a robot offering to buy things on a laptop screen"
+   ],
+   "broll": ""
+  }
+ ],
+ "comment_prompt": {
+  "text": "మీ షాపింగ్ AI కి ఇస్తారా? YES ఆ NO, కామెంట్ చేయండి.",
+  "on_screen": "YES OR NO?",
+  "highlight": [
+   "YES",
+   "NO"
+  ],
+  "image_prompts": [],
+  "broll": ""
+ },
+ "cta": {
+  "text": "AI ట్విస్ట్ లు మిస్ అవ్వొద్దంటే ఫాలో అవ్వండి.",
+  "on_screen": "FOLLOW",
+  "highlight": [],
+  "image_prompts": [],
+  "broll": ""
+ },
+ "title": "AI షాపింగ్ కి వెళ్తే ఏమైంది? 🛒 #AI #Shorts",
+ "description": "SAMPLE: new Telugu style test.\nSources: Accertify, Salesforce, AIM Media House",
+ "hashtags": [
+  "#AI",
+  "#TeluguTech",
+  "#AINews",
+  "#BlackFriday",
+  "#Shorts"
+ ],
+ "sources": [
+  "Accertify",
+  "Salesforce",
+  "AIM Media House"
+ ]
+}

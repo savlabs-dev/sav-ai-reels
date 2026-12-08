@@ -13,6 +13,7 @@ VOICE = os.environ.get("KOKORO_VOICE", "af_heart")
 LANGUAGE = os.environ.get("LANGUAGE", "en")
 EDGE_VOICE = os.environ.get("EDGE_VOICE") or {"te": "te-IN-MohanNeural"}.get(LANGUAGE, "en-US-AndrewMultilingualNeural")
 EDGE_RATE = os.environ.get("EDGE_RATE", "+14%" if os.environ.get("LANGUAGE", "en") == "te" else "+6%")
+EDGE_PITCH = os.environ.get("EDGE_PITCH", "+2Hz" if os.environ.get("LANGUAGE", "en") == "te" else "+0Hz")
 SPEED = float(os.environ.get("KOKORO_SPEED", "1.0"))
 GAP = 0.18  # short pause between parts, in seconds
 
@@ -54,7 +55,7 @@ def _edge(text):
 
     async def run():
         audio, words = bytearray(), []
-        com = edge_tts.Communicate(text, EDGE_VOICE, rate=EDGE_RATE, boundary="WordBoundary")
+        com = edge_tts.Communicate(text, EDGE_VOICE, rate=EDGE_RATE, pitch=EDGE_PITCH, boundary="WordBoundary")
         async for chunk in com.stream():
             if chunk["type"] == "audio":
                 audio += chunk["data"]
