@@ -2,7 +2,8 @@ name: Daily AI reel
 
 on:
   schedule:
-    - cron: "30 0 * * *"   # 00:30 UTC = 6:00 AM IST (GitHub may start it late or skip it)
+    - cron: "45 23 * * *"  # 5:15 AM IST: GitHub often starts schedules 30-60 min late, so start early
+    - cron: "30 0 * * *"   # 6:00 AM IST backup (skips itself if today's reel already exists)
     - cron: "15 1 * * *"   # backup 6:45 AM IST; skips itself if today's reel already exists
   workflow_dispatch:
     inputs:
